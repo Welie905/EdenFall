@@ -13,6 +13,7 @@
 | [01_WORLD_AND_FLOW.md](./01_WORLD_AND_FLOW.md) | **遊戲主迴圈、關卡與探索規格**：`Title` → `SC001`～`SC007` 關卡拓撲、Portal 7 步傳送與防吸回、`ExplorationHUD`、3D 遇敵對應與背襲判定、`PreBattleSnapshot` 與勝/敗/撤退結算、`IDialogueService` 與 `StoryFlags` | 遊戲完整主迴圈圖 (`flowchart TD`) |
 | [02_COMBAT_AND_BALANCE.md](./02_COMBAT_AND_BALANCE.md) | **2D 戰鬥機制與數值聖經**：零延遲輕擊轉蓄力、禁空中蓄力與落地取消、`0.15s` 全緩衝矩陣、完美彈反與紅光規避、精英舉盾 vs 繞背破甲、水閥門 (`15s` CD / `8s` 淋濕) 與 Boss 平衡檢算、`EnemyTurnScheduler` 死鎖保護與參數總表 | 2D 戰鬥狀態轉換圖 (`stateDiagram-v2`) |
 | [03_ROADMAP_AND_GATES.md](./03_ROADMAP_AND_GATES.md) | **開發排程與驗收閘門**：`Phase 0`（Local 模式環境整備）→ `Phase 1～4` 交付清單、各階段必過驗收閘門、EditMode 測試要求與已拍板決策追蹤表 | — |
+| [04_ART_AND_ASSET_NAMING.md](./04_ART_AND_ASSET_NAMING.md) | **美術資源路徑與命名規格書**：2.5D 圖層堆疊與斜 45° Billboard 規範、無美術前之佔位測試機制、`Assets/Art/` 完整目錄樹與命名標準 | — |
 
 ---
 

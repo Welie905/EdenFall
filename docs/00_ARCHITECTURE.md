@@ -16,9 +16,9 @@
 - **檔案與文件衛生**：
   - 嚴禁在 `Assets/Scripts/` 下散落 `README.md`；所有設計與架構文件統一置於 `docs/`。
   - 所有公開類別與關鍵方法需附中文 `/// <summary>`；所有 `[SerializeField] private` 欄位必須加上 `[Tooltip("...")]`。
-- **Prefab 結構規範**：強制 **Root–Visuals 分離**。
+- **Prefab 與 2.5D 表現規範**：強制 **Root–Visuals 分離**（美術資產路徑與命名見 [04_ART_AND_ASSET_NAMING.md](./04_ART_AND_ASSET_NAMING.md)）。
   - `Root`：掛載 `Collider` / `Collider2D`、`Rigidbody` / `Rigidbody2D`、狀態機與核心控制腳本。
-  - `Visuals`：作為 `Root` 子物件，承載 3D 模型、2D Sprite、Animator 與特效；2D 角色翻面僅翻轉 `Visuals`（如 `localScale.x` 或 `SpriteRenderer.flipX`），嚴禁翻轉 `Root` 碰撞體。
+  - `Visuals`：作為 `Root` 子物件，承載模型、Sprite、Animator 與特效。探索世界採 **3D 空間本質＋2.5D 圖層堆疊視覺**（主角為 3D Model、環境為多個 2D 圖層在 3D 空間堆疊、固定位置 NPC 為 2D 立繪並於 `Visuals` 掛載 `BillboardToCamera` 完全對齊斜 45° 攝影機平面）；2D 翻面與 Billboard 旋轉僅作用於 `Visuals`，嚴禁旋轉或翻轉 `Root` 碰撞體。2.5D 物件優先採 Alpha Clipping（Cutout）避免斜角半透明排序閃爍。
 
 ---
 
@@ -225,10 +225,11 @@ flowchart LR
 | `BattleEvents` | `Core/` | 跨模組事件匯流排（開戰請求、勝利/撤退/敗北結算、撤退請求、敵方 HUD 狀態廣播） | Phase 1 |
 | `BattleContext` / `PreBattleSnapshot` | `Core/` | 遇敵載體、敵編隊上限 3、戰前記憶體快照 | Phase 1~2 |
 | `EnemyData` | `Core/` | 敵人數值 `ScriptableObject`（HP/Atk/Def/汽水標記/紅光/暈眩秒數） | Phase 2 |
-| `IDialogueService` | `Core/` | 通用對話啟動、結束與狀態查詢解耦介面 | Phase 2 |
+| `IDialogueService` | `Core/` | 通用對話啟動、結束與狀態查詢解耦介面（含 `SpeakerData` 立繪槽位與佔位 fallback） | Phase 2 |
 | `AudioManager` / `SettingsManager` | `Core/` | 唯一 `AudioListener` 跟隨、AudioMixer 對數音量、顯示/畫質/FPS 上限與震動開關（獨立持久化） | Phase 1 |
 | `Portal` / `SpawnPoint` | `Exploration/` | 雙向傳送門與錯開門外之出生點、正向觸發自動存檔 | Phase 1 |
-| `ExplorationCameraRig` | `Exploration/` | Cinemachine 3 跟隨、`OnTargetObjectWarped` 瞬移、場景 `CameraBounds` 綁定 | Phase 1 |
+| `ExplorationCameraRig` | `Exploration/` | Cinemachine 3 固定斜 45° 俯視跟隨、`OnTargetObjectWarped` 瞬移、場景 `CameraBounds` 綁定 | Phase 1 |
+| `BillboardToCamera` | `Exploration/` | **新增**：掛於地圖固定 NPC（2D 立繪 `Visuals`），使其旋轉完全對齊斜 45° 探索攝影機平面防穿幫 | Phase 2 |
 | `ExplorationController` | `Exploration/` | 3D 移動、跳躍、互動觸發與 LMB 投擲拋物線（P1 精簡版 / P2 完整版） | Phase 1~2 |
 | `Interactable` / `PickupItem` | `Exploration/` | 3D `F` 鍵互動、補品/裝備/補給點觸發與 `WorldState` 登記 | Phase 2 |
 | `ThrowableProjectile` | `Exploration/` | 投擲物拋物線飛行，命中 3D 敵人觸發先制開戰 | Phase 2 |

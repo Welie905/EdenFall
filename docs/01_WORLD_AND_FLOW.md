@@ -200,10 +200,16 @@ flowchart TD
 
 ---
 
-## 6. 對話系統與 `StoryFlags` 規格
+## 6. 對話系統、`StoryFlags` 與 2.5D NPC 規格
 
+- **探索鏡頭與 2.5D NPC 表現**：
+  - 探索狀態為 **固定俯視斜約 45 度角** 之 3D 跟隨攝影機（空間維度為 3D，主角為 3D Model，場景採多個 2D 圖層堆疊形成 2.5D 景深）。
+  - 地圖內可互動 NPC 為 **固定位置不移動的 2D 立繪圖片**（各場景數量依關卡配置彈性增減，不寫死上限），透過 `BillboardToCamera` 讓立繪永遠完全面向 45° 攝影機平面，不產生紙片斜切穿幫。
+- **無美術資源前之實機測試支援**：
+  - 地圖 NPC 在正式立繪匯入前，以掛載 `BillboardToCamera` 之佔位 `Plane / Quad`（或測試 Sprite）實機測試視角跟隨與 `F` 鍵互動。
+  - `IDialogueService` 與 `PlaceholderDialogueService` 內建 `SpeakerData`（含 `Sprite portrait` 欄位與內建佔位底圖 fallback），確保正式美術進場前即可於實機驗證對話立繪的顯示、隱藏與切換。
 - **分期實作**：
   - **Phase 1**：建立 `StoryFlags`，包含核心布林旗標與關鍵道具狀態（`HasVisaApplication`、`HasExitVisa`、`RebelLeaderDefeated`、`SodaBossDefeated`、`GearAtkCollected`、`GearDefCollected`），納入 `SaveData`。
-  - **Phase 2**：建立 `IDialogueService`（`StartDialogue`、`IsRunning`、`OnDialogueStarted`、`OnDialogueEnded`）與 `PlaceholderDialogueService`（簡易對話框，滿足 `SC003_Guild` 繳表取證與 `SC004_Checkpoint` 交表觸發單挑）。
+  - **Phase 2**：建立 `IDialogueService`（`StartDialogue`、`IsRunning`、`OnDialogueStarted`、`OnDialogueEnded`）與 `PlaceholderDialogueService`（簡易對話框＋佔位立繪槽，滿足 `SC003_Guild` 繳表取證與 `SC004_Checkpoint` 交表觸發單挑）。
   - **Phase 4**：替換為完整自製分支對話模組 `DialogueModule`（實作 `IDialogueService`）。
 - **運行規範**：外部系統僅依賴 `IDialogueService`；對話啟動時 `GameStateManager` 切至 `Dialogue`（Action Map 切 `UI`，鎖定探索移動與 ESC 暫停），結束時依對話結果切回 `Exploration` 或觸發強制戰鬥。

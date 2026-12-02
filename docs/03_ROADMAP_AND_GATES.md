@@ -52,14 +52,14 @@
 ## Phase 2：完整探索遇敵、暫代對話與 2D 戰鬥核心
 
 ### 交付清單
-- `Dialogue/`：`IDialogueService` 與 `PlaceholderDialogueService`（供 `SC003` 交表取證與 `SC004` 交證觸發單挑）。
-- `Exploration/`：完整版 `ExplorationController`、`Interactable` / `PickupItem`（含免費門前補給點與隱藏房 `+3攻/+3甲` 裝備）、`ThrowableProjectile`、`EncounterTrigger`（3 種開戰型態判定，含背襲點積判定）、`EncounterCoordinator`（3D 端銷毀、撤退復活+3s無敵、敗北還原+3s無敵）、`ExplorationFreezer`。
+- `Dialogue/`：`IDialogueService` 與 `PlaceholderDialogueService`（含佔位立繪槽，供 `SC003` 交表取證與 `SC004` 交證觸發單挑）。
+- `Exploration/`：完整版 `ExplorationController`、`BillboardToCamera`（地圖固定 2D NPC 佔位 Plane/Sprite 完全對齊斜 45° 鏡頭）、`Interactable` / `PickupItem`（含免費門前補給點與隱藏房 `+3攻/+3甲` 裝備）、`ThrowableProjectile`、`EncounterTrigger`（3 種開戰型態判定，含背襲點積判定）、`EncounterCoordinator`（3D 端銷毀、撤退復活+3s無敵、敗北還原+3s無敵）、`ExplorationFreezer`。
 - `Combat/`：`BattleTransitionManager`、`CombatStateMachine`（零延遲輕擊轉蓄力、禁空中蓄力＋落地取消、`0.15s` 全狀態輸入緩衝、閃避穿身重疊推開）、`CombatDamageCalculator`、`LootDropper`。
 - `UI/`：`ExplorationHUDController`（投擲 0~3、補品、HP、F 提示、拋物線瞄準）。
 - **單元測試（EditMode Tests）**：覆蓋 `CombatDamageCalculator`（含破甲/繞背/淋濕）、`SaveSystem`（`saveRevision` 比較與原子寫入）與 `WorldStateRegistry` 裝備重算。
 
 ### Phase 2 驗收閘門
-- [ ] **主線流程連通**：`SC001` 拿申請表 → `SC002` 撿投擲物 → `SC003` 換出境簽證 → `SC004` 交證觸發組長單挑（`不可撤退`）→ 勝後開 `Portal_D` 並自動存檔。
+- [ ] **主線流程與 2.5D 佔位立繪連通**：`SC001` 拿申請表 → `SC002` 撿投擲物 → `SC003` 換出境簽證 → `SC004` 交證觸發組長單挑（`不可撤退`）→ 勝後開 `Portal_D` 並自動存檔；無正式美術下，地圖 NPC 佔位 Plane 於斜 45° 鏡頭全角度面向無穿幫，且對話框可正常顯示／切換佔位立繪。
 - [ ] **三種開戰與三種結算驗證**：
   - 投擲命中 3D 敵人：進 2D 首隻帶 `3.0s` 先制暈眩。
   - 背對敵人被撞：進 2D 玩家帶開場硬直。
