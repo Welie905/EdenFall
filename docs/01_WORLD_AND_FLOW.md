@@ -1,0 +1,209 @@
+# 01. 遊戲主迴圈、關卡拓撲與 3D 探索／遇敵規格
+
+> [!IMPORTANT]
+> 本文件定義玩家從「開機到通關」的完整外層流程、關卡場景拓撲、3D 探索操作、遇敵轉換與戰後結算。系統架構與跨模組規範見 [00_ARCHITECTURE.md](./00_ARCHITECTURE.md)。
+
+---
+
+## 1. 遊戲完整主迴圈（Game Loop）
+
+```mermaid
+flowchart TD
+    Boot["遊戲啟動 / Title 標題畫面"] -->|開始新遊戲| Reset["Session 重置 (清空WorldState與旗標)"]
+    Boot -->|繼續遊戲| LoadLatest["讀取 saveRevision 較高者"]
+    Boot -->|指定讀取| LoadSlot["讀取手動或自動存檔"]
+    Reset --> Explore["3D 探索 (Exploration)"]
+    LoadLatest --> Explore
+    LoadSlot --> Explore
+
+    Explore -->|按 F 互動 NPC| Dlg["對話中 (Dialogue / 鎖探索與ESC)"]
+    Dlg -->|對話結束| Explore
+    Dlg -->|觸發強制劇情戰| PreSnap["建立 PreBattleSnapshot 與 BattleContext"]
+
+    Explore -->|踩 Portal 傳送| PortalFlow["7 步傳送時序 (Portal_D/E/F 正向自動存檔)"]
+    PortalFlow --> Explore
+
+    Explore -->|ESC 暫停| PauseExp["探索暫停選單 (存檔/讀檔/設定/回標題/退出)"]
+    PauseExp -->|繼續| Explore
+    PauseExp -->|回標題| Boot
+
+    Explore -->|投擲命中 / 正面接觸 / 背襲撞擊| PreSnap
+    PreSnap --> Freeze["ExplorationFreezer 凍結 3D + 切 Combat"]
+    Freeze --> Combat["2D 橫向戰鬥 (Combat)"]
+
+    Combat -->|ESC 暫停| PauseCbt["戰鬥暫停 (撤退[強制戰反灰]/讀檔/設定/回標題/退出)"]
+    PauseCbt -->|繼續| Combat
+    PauseCbt -->|回標題| Boot
+    PauseCbt -->|選擇撤退| Retreat["撤退結算: 保留損耗HP與補品, 3D組復活+3秒無敵"]
+    Retreat --> Explore
+
+    Combat -->|全滅敵群| Win["勝利結算: 寫入 WorldState 已擊敗 + 發掉落物 (不自動回血)"]
+    Win -->|一般/組長戰| Explore
+    Win -->|Boss 戰勝| BossSave["自動存檔並切至 Ending 顯示結算 UI"]
+    BossSave -->|返回標題| Boot
+
+    Combat -->|玩家 HP 歸零| Lose["敗北過場提示: 依 PreBattleSnapshot 還原戰前狀態 + 雙方3秒無敵"]
+    Lose --> Explore
+```
+
+### 1.1 全 UI 介面與玩家點擊路徑圖（UI Navigation Flow）
+
+為確保每個畫面按鈕、子面板與防呆確認框皆無遺漏，從啟動到退出的完整操作路徑規範如下：
+
+```mermaid
+flowchart TD
+    Launch["開機冷啟動 (Bootstrap -> Title)"] --> Title["Title 主畫面"]
+
+    subgraph TitleMenu["標題畫面按鈕與防呆"]
+        Title -->|1. 開始新遊戲| HasSave{"已有舊存檔?"}
+        HasSave -->|否| NewGame["Session 重置進 SC001_Home"]
+        HasSave -->|是| ConfirmNew["彈窗: 開新局將重置進度 (保留舊手動檔直至新存檔)?"]
+        ConfirmNew -->|確定| NewGame
+        ConfirmNew -->|取消| Title
+
+        Title -->|2. 繼續遊戲 [無檔反灰]| LoadRev["自動讀 saveRevision 較高者"]
+        LoadRev -->|成功| EnterWorld["載入場景進 Exploration"]
+        LoadRev -->|JSON損毀| CorruptMsg["彈窗: 存檔損毀無法讀取 -> 退回 Title"]
+
+        Title -->|3. 讀取存檔 [無檔反灰]| LoadPanelT["存檔選擇面板 (自動槽 / 手動槽卡片)"]
+        LoadPanelT -->|選取有效槽位| EnterWorld
+        LoadPanelT -->|返回| Title
+
+        Title -->|4. 系統設定| SetPanelT["共用設定面板 (音效/畫面畫質/操作輔助)"]
+        SetPanelT -->|改解析度套用| ResTimer["15 秒確認倒數防黑屏自動復原"]
+        ResTimer --> SetPanelT
+        SetPanelT -->|返回 (未存變更彈確認)| Title
+
+        Title -->|5. 退出遊戲| QuitApp["關閉程式 (Application.Quit)"]
+    end
+
+    subgraph InGamePause["遊戲中 ESC 暫停選單 (對話/過場/結算禁用ESC)"]
+        ExpPause["探索暫停 (Paused)"] -->|繼續遊戲 / ESC| BackExp["回到探索"]
+        ExpPause -->|手動存檔| SaveManual["寫入 save_manual + 提示存檔成功 (留在本頁)"]
+        ExpPause -->|讀取存檔| LoadPanelP["存檔選擇面板"]
+        LoadPanelP -->|選取槽位| ConfirmLoad["彈窗: 未存進度將遺失, 確定讀檔?"]
+        ConfirmLoad -->|確定| EnterWorld
+        ExpPause -->|系統設定| SetPanelP["共用設定面板"]
+        ExpPause -->|返回標題| ConfirmTitle["彈窗: 未存進度將遺失, 確定回標題?"]
+        ConfirmTitle -->|確定| Title
+        ExpPause -->|退出至桌面| ConfirmQuit["彈窗: 未存進度將遺失, 確定退出?"]
+        ConfirmQuit -->|確定| QuitApp
+
+        CbtPause["戰鬥暫停 (Paused)"] -->|繼續戰鬥 / ESC| BackCbt["回到戰鬥"]
+        CbtPause -->|戰鬥撤退 [強制戰反灰+提示]| ConfirmRetreat["彈窗: 撤退保留損耗且敵滿編復活, 確定?"]
+        ConfirmRetreat -->|確定| DoRetreat["發布撤退請求 -> 3D 探索"]
+        CbtPause -->|讀取存檔| LoadPanelP
+        CbtPause -->|系統設定| SetPanelP
+        CbtPause -->|返回標題| ConfirmTitle
+        CbtPause -->|退出至桌面| ConfirmQuit
+    end
+
+    subgraph EndScreen["通關結算 (Ending)"]
+        EndUI["顯示通關祝賀與摘要"] -->|返回標題畫面| Title
+        EndUI -->|退出至桌面| QuitApp
+    end
+```
+
+#### UI 操作與防呆細項規範（防漏檢核）
+1. **按鈕可用性動態狀態**：
+   - 當系統完全無有效存檔時，標題畫面的「**繼續遊戲**」與「**讀取存檔**」按鈕必須明確**反灰禁用**；強制戰中的「**戰鬥撤退**」反灰並附帶小字說明`（此戰鬥無法撤退）`。
+2. **存檔選擇面板（`LoadSavePanel`）卡片資訊**：
+   - 固定顯示兩張槽位卡片（**自動存檔槽**／**手動存檔槽**），每張卡片須顯示：`區域名稱`、`人類可讀存檔時間（displayTimestamp）`、`玩家當前 HP`（空槽顯示「尚無紀錄」並禁用點擊）。
+3. **共通二次確認彈窗（`ConfirmDialog`）觸發清單**：
+   - 已有存檔時按「開始新遊戲」（僅清除記憶體並標記新局，直到玩家觸發自動/手動存檔才覆蓋對應檔案）。
+   - 探索或戰鬥中點擊「讀取存檔」、「返回標題畫面」、「退出至桌面」。
+   - 一般戰鬥點擊「戰鬥撤退」。
+   - 設定面板修改「解析度 / 顯示模式」後觸發 **15 秒確認倒數彈窗**；未儲存變更按返回時提示是否儲存。
+4. **過場與狀態回饋**：
+   - 手動存檔完成後不強制關閉暫停選單，改以明顯 Toast/文字提示「存檔成功」並即時刷新手動槽卡片資訊。
+   - 讀檔遭遇 JSON 損壞時不可卡死黑屏，須彈出「存檔損毀或版本不相容」提示並安全退回 `Title`。
+   - 對話中（`Dialogue`）畫面角落須明確提示「`Space / Enter / 左鍵` 繼續」；戰鬥敗北（`Defeat`）須顯示 1～1.5 秒「戰敗重整中，正在還原至戰前狀態」過場提示後再切回 3D。
+
+---
+
+## 2. 第一區域關卡拓撲與場景標準命名
+
+全區共 7 個核心探索場景（含起點、雙向樞紐與最終 Boss 房）與 3 個 2D 戰鬥場景，所有過關節點採 **雙向門（`Portal` ↔ `SpawnPoint ID`）** 設計（無單向門）。
+
+| 順序 | 場景正式名稱 | 區域定位與關鍵內容 | 連接傳送門 | 對應戰鬥場景 |
+|---|---|---|---|---|
+| 0 | `Title` | 標題畫面（開始新遊戲 / 繼續遊戲 / 指定讀檔 / 系統設定 / 退出） | — | — |
+| 1 | `SC001_Home` | 主角家（起點；開局背包預設持有【簽證申請表】） | ↕ `Portal_A` | — |
+| 2 | `SC002_AntiqueYard` | 古董店廢品區（中心樞紐；投擲物拾取教學，上限 3） | ↕ `Portal_A` / `Portal_B` / `Portal_C` | — |
+| 3 | `SC003_Guild` | 公會（與葵妮對話繳交【簽證申請表】，領取【出境簽證】後折返） | ↕ `Portal_B` | — |
+| 4 | `SC004_Checkpoint` | 安檢／反叛幫出境口（**門前設免費補給點**；交出【出境簽證】觸發對話後被反叛幫組長攔下強制單挑，不可撤退；戰勝後寫入 `RebelLeaderDefeated`，簽證生效開門放行，回頭不再觸發） | ↕ `Portal_C` / `Portal_D`（正向抵達自動存檔） | `Battle_Edge` |
+| 5 | `SC005_Wasteland` | 外界荒野／廢墟區（3D 跳躍地形＋隱藏房兩件裝備：攻擊 `+3`、護甲 `+3`；小怪巡邏編隊） | ↕ `Portal_D` / `Portal_E`（正向抵達自動存檔） | `Battle_Wild` |
+| 6 | `SC006_SodaFactory` | 汽水工廠內部（汽水系敵群＋精英；解鎖環境水閥門機制；末尾含 Boss 門前免費補給點） | ↕ `Portal_E` / `Portal_F`（正向抵達自動存檔） | `Battle_Factory` |
+| 7 | `SC007_BossChamber` | 工廠深處（Demo 最終戰：汽水怪 Boss，不可撤退；戰勝後寫入 `SodaBossDefeated`、自動存檔並進入通關結算 UI） | ↕ `Portal_F` | `Battle_Factory` |
+
+> [!TIP]
+> **防死循環強制設計**：凡屬「不可撤退」之強制戰鬥（`SC004_Checkpoint` 組長戰、`SC007_BossChamber` Boss 戰），入口安全區前一律配置免費**自動回復滿血／補給點**，確保玩家不會因殘血、零補品進入強制戰而陷入「戰敗還原→再打→再敗」的軟鎖死局。
+
+---
+
+## 3. Portal 傳送 7 步時序與防誤觸規範
+
+### 3.1 Portal 傳送嚴格時序
+1. **鎖定輸入**：將 `GameStateManager` 切至 `Transitioning`（`InputReader` 切換至 `Disabled`）。
+2. **場景置換**：非同步卸載舊探索場景、載入目標探索場景；新場景內 `PersistentId` 於 `Start()` 階段比對 `WorldStateRegistry` 決定是否自我銷毀。
+3. **設為啟用場景**：呼叫 `SceneManager.SetActiveScene` 指向新探索場景。
+4. **物理對齊**：暫停 3D 玩家剛體速度並對齊目標 `SpawnPoint` 的位置與朝向。
+5. **鏡頭瞬移與邊界綁定**：呼叫 Cinemachine 3 `OnTargetObjectWarped` 瞬移防阻尼飛行，並由 `ExplorationCameraRig` 綁定新場景的 `CameraBounds`（若有）。
+6. **條件自動存檔**：若本次為**正向抵達** `Portal_D`、`Portal_E` 或 `Portal_F`，立即透過 `SaveSystem` 寫入自動存檔（記錄新場景名與目標 `SpawnPoint ID`）。
+7. **恢復控制**：`GameStateManager` 切換回 `Exploration`（解除輸入鎖定）。
+
+### 3.2 `SpawnPoint` 防重複傳送與防讀檔吸回規範
+- **實體錯開原則**：所有 `SpawnPoint` 的座標**必須置於回程 `Portal` Trigger 碰撞框範圍之外**（並讓玩家預設面向離開門的方向），嚴禁僅依賴記憶體冷卻計時器防呆——否則自動存檔後重開讀檔時冷卻歸零，玩家將在落點瞬間被吸回上一張地圖。
+
+---
+
+## 4. 3D 探索操作與 HUD 規格
+
+- **Exploration Action Map**：
+  - `WASD`：8 向 3D 移動
+  - `Space`：3D 跳躍
+  - `F`：互動（NPC 對話、開啟門/機關、補給點回復）與拾取道具/裝備
+  - `LMB`：進入／執行投擲瞄準並擲出投擲物（背包上限 `3`，**投出瞬間即扣除數量**）
+  - `ESC`：開啟探索暫停選單
+- **ExplorationHUDController 必備元素**：
+  - 玩家當前 HP 條與剩餘補品數量
+  - 投擲物即時數量顯示（`0 / 3`）
+  - 靠近可互動物件時顯示 `F` 鍵提示標籤
+  - `LMB` 按住／瞄準時顯示投擲拋物線與落點指示
+
+---
+
+## 5. 遇敵傳遞 (`BattleContext`) 與戰後結算規格
+
+### 5.1 3D↔2D 編隊映射與開戰型態
+- **編隊映射**：**1 個 3D 敵人實體代表 1 組編隊**；進入 2D 戰場後，依該敵人配置的 `BattleEncounterProfile` 展開 `1～3` 隻敵人（載入 `BattleContext` 陣列）。
+- **三種開戰型態（可程式化判定條件）**：
+  1. **投擲命中開戰**：`ThrowableProjectile` 命中 3D 敵人實體 → 開戰後該組編隊 **第 1 隻敵人** 附帶【先制暈眩 `3.0s`】。
+  2. **正面接觸開戰**：玩家正面朝向 3D 敵人碰撞且敵人未處於衝刺突襲狀態 → 正常開戰（雙方無減益）。
+  3. **敵人先碰到玩家**：碰撞瞬間符合以下任一條件——(a) **玩家背對敵人**（`Vector3.Dot(playerForward, toPlayerFromEnemy) > 0`，即敵人從玩家後方 > 90° 偷襲）；或 (b) **敵人處於追擊衝刺攻擊態**主動撞到玩家 → 開戰後玩家附帶【開場硬直】。
+
+### 5.2 資料載體與戰前快照 (`PreBattleSnapshot`)
+- **建立時機**：開戰觸發瞬間（若為投擲開戰，該顆投擲物已消耗不納入返還）。
+- **內容（純記憶體，不落盤）**：
+  - 3D 玩家當下位置、朝向、戰前 HP、戰前補品數量、戰前投擲物數量。
+  - 觸發戰鬥之 3D 敵人 `PersistentId` 與戰前位置。
+- **`BattleContext`**：開戰型態、是否不可撤退（強制戰為 `true`）、敵群 `EnemyData[]`（上限 3）、關聯 3D `PersistentId`、目標 2D 戰鬥場景名。
+- **中途強退處理**：戰鬥期間禁止存檔；若中途關閉遊戲，重啟讀取最近一次有效存檔（手動或自動較新者）。
+
+### 5.3 戰後三種結算邏輯（透過 `BattleEvents` 驅動 `EncounterCoordinator`）
+
+| 結算型態 | 2D 場景與玩家資源 | 3D 世界與敵群狀態 |
+|---|---|---|
+| **勝利** | 卸載 2D 戰鬥場景；保留戰後剩餘 HP 與補品（不自動回血）；`LootDropper` 發放掉落物 | 該組 3D `PersistentId` 寫入 `WorldStateRegistry`（永久擊敗），銷毀該 3D 敵人實體 |
+| **撤退** | 卸載 2D 戰鬥場景；**保留玩家戰中損耗的 HP 與已喝掉的補品**；不發放任何掉落物（防殺半組撤退刷寶） | 原 3D 敵人實體**維持滿編復活**，並獲得 **`3.0s` 短暫無敵閃爍**，防止立刻重複碰撞開戰 |
+| **敗北** | 顯示簡短「戰敗重整」過場後卸載 2D 戰鬥場景；**依 `PreBattleSnapshot` 還原玩家 HP 與補品數量**（不讀存檔） | 依 `PreBattleSnapshot` 還原玩家與該組 3D 敵人至戰前座標（強制戰需退回 Trigger 外安全點）；**雙方獲得 `3.0s` 短暫無敵** |
+
+---
+
+## 6. 對話系統與 `StoryFlags` 規格
+
+- **分期實作**：
+  - **Phase 1**：建立 `StoryFlags`，包含核心布林旗標與關鍵道具狀態（`HasVisaApplication`、`HasExitVisa`、`RebelLeaderDefeated`、`SodaBossDefeated`、`GearAtkCollected`、`GearDefCollected`），納入 `SaveData`。
+  - **Phase 2**：建立 `IDialogueService`（`StartDialogue`、`IsRunning`、`OnDialogueStarted`、`OnDialogueEnded`）與 `PlaceholderDialogueService`（簡易對話框，滿足 `SC003_Guild` 繳表取證與 `SC004_Checkpoint` 交表觸發單挑）。
+  - **Phase 4**：替換為完整自製分支對話模組 `DialogueModule`（實作 `IDialogueService`）。
+- **運行規範**：外部系統僅依賴 `IDialogueService`；對話啟動時 `GameStateManager` 切至 `Dialogue`（Action Map 切 `UI`，鎖定探索移動與 ESC 暫停），結束時依對話結果切回 `Exploration` 或觸發強制戰鬥。
