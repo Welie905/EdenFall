@@ -1,0 +1,170 @@
+# 02. 2D 戰鬥機制、狀態機與數值平衡聖經
+
+> [!IMPORTANT]
+> 本文件為《Eden Fall》戰鬥系統與所有數值之**唯一權威來源**。所有時間計時皆須使用受 `Time.timeScale` 影響的 `Time.deltaTime`（禁 `unscaledDeltaTime` 及以 Animation Event 驅動遊戲邏輯）。
+
+---
+
+## 1. 戰鬥輸入映射與按鍵手感規範
+
+**Combat Action Map（無耐力條設計、無下砍動作）**：
+- `A / D`：水平移動（**格擋中鎖定水平移動**；空中保留微調位移）。
+- `Space`：跳躍（無二段跳；**可中斷格擋**）。
+- `Shift`：閃避（最高取消優先權；無敵 `0.30s`、冷卻 `1.0s`）。
+- `Q`：飲用補品（回復 `40 HP`；**飲用完畢才扣除道具數量**，被 `Shift` 取消或受擊中斷時不扣道具）。
+- `LMB`（**零延遲輕擊轉蓄力機制**）：
+  - **地面**：按下 `LMB` **立即（0 延遲）進入第一段普攻前搖**；若玩家持續按住 `LMB` 不放，於超過 `0.25s` 門檻時自動順暢轉入【蓄力姿勢】；放開時若已蓄滿則釋放【蓄力重擊】。
+  - **空中**：按下 `LMB` 執行【空中普攻】；**禁止空中蓄力重擊**，大幅穩定空中手感與狀態機。
+- `RMB`：格擋
+  - 按下瞬間起算 `0.20s` 為【完美格擋窗口】；超過 `0.20s` 仍按住則轉為【普通格擋】（減傷預設 `50%`）。
+- `ESC`：開啟戰鬥暫停選單。
+
+---
+
+## 2. 戰鬥狀態機、優先權與輸入緩衝規則
+
+### 2.1 取消優先權與緩衝統一規則
+- **動作取消優先權**：`Shift` 閃避 > `Space` 跳躍 > `RMB` 格擋 > `LMB` 攻擊/蓄力 > `Q` 補品。
+- **統一輸入緩衝（`0.15s`，不吃鍵）**：
+  - 在任何「不可立即取消」的狀態下（包含 **攻擊前搖 / 判定中 / 後搖、閃避中、受擊硬直、開場硬直、暈眩中**），玩家按下任何合法指令均寫入 `0.15s` 輸入緩衝槽（保留最新或最高優先權指令），於恢復可控第一幀自動觸發。
+  - **例外**：於 `Airborne`（空中）時，不緩衝地面專屬動作（`RMB` 格擋、`Q` 補品）。
+- **空中落地規則（Landing Cancel）**：若在執行【空中普攻】期間角色觸地，立即觸發落地取消切回地面 `Idle`（並立即消耗緩衝槽內的有效指令）。
+
+### 2.2 完整狀態轉換矩陣
+
+| 當前狀態 | `Shift` 閃避 | `Space` 跳躍 | `RMB` 格擋 | `LMB` 攻擊 / 蓄力 | `Q` 補品 |
+|---|---|---|---|---|---|
+| **`Idle / Move` (待機/移動)** | 閃避 | 跳躍 | 進入格擋 (前0.20s完美) | 立即進普攻 (按住可轉蓄力) | 飲用補品 |
+| **`Airborne` (空中)** | 空中閃避 | 不可 (無二段跳) | 不可 | 空中普攻 (禁空中蓄力) | 不可 |
+| **`Blocking` (格擋中)** | 中斷並閃避 | 中斷並跳躍 | 放開結束格擋 | 不可 (進緩衝) | 不可 (進緩衝) |
+| **`ParryCounter` (完美彈反瞬間)** | 取消並閃避 | 不可 (進緩衝) | 不可 | 立即反擊普攻 | 不可 (進緩衝) |
+| **`AttackStartup / Active` (前搖/判定)** | 取消並閃避 | 不可 (進緩衝) | 不可 (進緩衝) | 按住轉蓄力 / 緩衝連段 | 不可 (進緩衝) |
+| **`AttackRecovery` (攻擊後搖)** | 取消並閃避 | 進 `0.15s` 緩衝 | 進 `0.15s` 緩衝 | 緩衝連段 | 進 `0.15s` 緩衝 |
+| **`Charging` (地面蓄力中)** | 中斷並閃避 | 不可 (進緩衝) | 不可 (進緩衝) | 放開釋放重擊 | 不可 (進緩衝) |
+| **`Healing` (飲用補品中)** | 取消並閃避 (不耗道具) | 不可 (進緩衝) | 不可 (進緩衝) | 不可 (進緩衝) | — |
+| **`Dodging / Hitstun / OpeningStagger / Stunned`** | 緩衝 | 緩衝 | 緩衝 | 緩衝 | 緩衝 |
+| **`Dead` (戰敗)** | 不可 | 不可 | 不可 | 不可 | 不可 |
+
+### 2.3 核心戰鬥狀態機圖
+
+```mermaid
+stateDiagram-v2
+    [*] --> IdleMove: 正常開戰
+    [*] --> OpeningStagger: 敵先碰到玩家
+
+    IdleMove --> Airborne: Space 跳躍 / 離地
+    Airborne --> IdleMove: 落地 (含空中普攻 Landing Cancel)
+
+    IdleMove --> AttackStartup: 按下 LMB (0延遲出刀)
+    AttackStartup --> Charging: 持續按住 LMB >= 0.25s
+    AttackStartup --> AttackRecovery: 放開 LMB 完成輕擊判定
+    Charging --> AttackRecovery: 放開 LMB 釋放蓄力重擊
+    AttackRecovery --> IdleMove: 後搖結束 (或消化 0.15s 緩衝)
+
+    IdleMove --> Blocking: 按住 RMB (前0.20s為完美格擋)
+    Blocking --> ParryCounter: 0.20s 內成功格擋攻擊
+    ParryCounter --> IdleMove: 短暫反擊窗口結束
+    Blocking --> IdleMove: 放開 RMB / 跳躍或閃避中斷
+
+    IdleMove --> Healing: Q 飲用補品
+    Healing --> IdleMove: 回復 40HP 完成並扣道具
+
+    IdleMove --> Dodging: Shift 閃避 (CD 1.0s)
+    Airborne --> Dodging: Shift 空中閃避
+    Blocking --> Dodging: Shift 取消
+    AttackStartup --> Dodging: Shift 取消
+    AttackRecovery --> Dodging: Shift 取消
+    Charging --> Dodging: Shift 取消
+    Healing --> Dodging: Shift 取消 (不扣道具)
+    Dodging --> IdleMove: 閃避結束
+
+    IdleMove --> Hitstun: 受擊
+    Charging --> Hitstun: 蓄力被打斷
+    Healing --> Hitstun: 喝藥被打斷 (不扣道具)
+    OpeningStagger --> IdleMove: 開場硬直結束
+    Hitstun --> IdleMove: 硬直結束
+    Hitstun --> Dead: HP <= 0
+```
+
+---
+
+## 3. 格擋、完美彈反、紅光預警與閃避穿身規則
+
+1. **完美格擋（`0.20s` 窗口）**：
+   - **近戰命中**：玩家 **0 傷害**，立即**震退攻擊方敵人並使其進入短硬直**（`ParryCounter` 期間玩家可即時接 `LMB` 反擊）。
+   - **遠程慢速投射物命中**：玩家 **0 傷害**，將該投射物**反彈回敵方方向**，命中敵人時造成該投射物原攻擊傷害並附帶短硬直。
+2. **普通格擋**：按住 `RMB` 超過 `0.20s` 後進入普通格擋，玩家承受減傷後傷害（預設減傷率 `50%`，可調）。
+3. **紅光攻擊（Red Telegraph）**：
+   - 由 `TelegraphController` 統一驅動敵人紅光閃爍與預警音效。
+   - **不可使用 `RMB`（含完美格擋）格擋**；玩家必須以 **`Shift` 閃避無敵幀** 或 **`Space` 跳躍** 閃過攻擊判定。
+4. **閃避穿身與防重疊卡死**：
+   - 閃避無敵幀（`0.30s`）期間透過 `Collider2D.excludeLayers` 允許穿過**一般敵人與 Boss**。
+   - 無敵結束瞬間若玩家與敵人碰撞箱仍重疊，延後恢復碰撞（上限 `0.30s`）；若超時仍重疊，施加輕微水平分離速度推開，確保不卡進敵人體內。
+
+---
+
+## 4. 傷害公式、破甲、繞背與敵人數值總表
+
+### 4.1 統一計算公式
+- **一般普攻傷害**：`Damage = Max(1, Atk - EffectiveDef)`
+- **蓄力重擊傷害**：`HeavyDamage = Max(1, Atk - EffectiveDef) × 2.0`（先扣除有效護甲，再乘 `2.0` 倍率）
+
+### 4.2 破甲與繞背定位（修正機制重疊）
+各階級敵人有不同的破甲與暈眩對應規則，確保「繞背」具備不可替代性：
+
+| 敵人階級 | 正面蓄力重擊效果 | 繞背（或收盾空檔）蓄力重擊 | 破甲後狀態 |
+|---|---|---|---|
+| **普通小怪** | **直接永久破甲**（`EffectiveDef = 0`）＋ **暈眩 `2.0s`** | 同左（無舉盾，正反皆可破） | `EffectiveDef` 永久降為 `0` |
+| **精英怪**（帶舉盾姿態） | **正面舉盾時會擋下蓄力重擊**，不觸發破甲與暈眩，依正面 `Def` 計傷 | 透過轉身延遲繞至背後（命中幀判定 `(玩家.X - 精英.X)` 與怪面朝相反），無視正面格擋直接**永久破甲**＋ **暈眩 `1.0s`** | 破甲後失去舉盾減傷，`EffectiveDef` 永久降為 `0` |
+| **汽水怪 Boss** | **免疫暈眩與永久破甲** | **免疫暈眩與永久破甲**（仍吃繞背命中但無額外破防） | 僅能靠【淋濕】使 `EffectiveDef = Def × 0.5` |
+
+### 4.3 單位基礎數值與平衡檢算表（唯一資料來源）
+
+| 單位 | HP | 基礎 Atk | 基礎 Def | 數值特性與傷害檢算 |
+|---|---|---|---|---|
+| **玩家（初始）** | `100` | `15` | `3` | 補品回 `40 HP` |
+| **隱藏房裝備加成** | — | **`+3`** | **`+3`** | 兩件獨立拾取（`SC005_Wasteland`），依 `WorldState` 重算；滿裝 `Atk 18 / Def 6` |
+| **普通小怪** | `45` | `12` | `2` | 初始玩家每刀 `13` 傷（4 刀擊殺）；拿攻擊裝後每刀 `16` 傷（3 刀擊殺） |
+| **精英怪** | `120` | `18` | `10` | 初始玩家正面未破甲 `5` 傷、破甲後 `15` 傷；滿裝正面 `8` 傷、破甲後 `18` 傷 |
+| **汽水怪 Boss** | `300` | `22` | `12` | 未淋濕 `EffectiveDef = 12`；淋濕後 `EffectiveDef = 6`（檢算見下） |
+
+* **Boss 戰節奏平衡檢算（修正無腦硬砍與永控問題）**：
+  * **無隱藏房裝備（`Atk 15`）**：未淋濕每刀 `3` 傷（100 刀，明顯刮痧逼迫使用閥門）；淋濕後每刀 `9` 傷（蓄力 `18` 傷），約 4～5 輪淋濕窗口可擊敗。
+  * **取得隱藏房攻擊裝（`Atk 18`）**：未淋濕每刀 `6` 傷（仍需 50 刀，無法無視水機制硬劈）；淋濕後每刀 `12` 傷（蓄力 `24` 傷），約 3 輪淋濕窗口即可明確感受裝備優勢。
+
+---
+
+## 5. 工廠水閥門與敵群攻擊權調度 (`EnemyTurnScheduler`)
+
+### 5.1 汽水工廠水閥門機制（修正永控漏洞）
+- 戰場配置至少 **2 個** 可擊破水管閥門。
+- 單一閥門擊破潑水後進入 **冷卻 `15.0s`**（確保雙閥門輪流敲擊仍存在乾/濕節奏交替，無法 100% 全程控制）。
+- 潑水僅對【汽水系小怪】與【汽水怪 Boss】生效，賦予 **【淋濕 `8.0s`】** Debuff（重觸發重置倒數時間，不疊加；戰後清除）：
+  - `EffectiveDef` 降低 `50%`
+  - 移動速度降低 `25%`
+  - 攻擊前搖動畫速率 `× 0.75`（出招變慢，增加玩家繞背與反擊窗口）
+
+### 5.2 `EnemyTurnScheduler` 輪流調度與防死鎖保護
+- 2D 戰場同時最多 3 隻敵人，由 `EnemyTurnScheduler` 依序發放攻擊權 Token，嚴禁多隻怪同幀同時重疊出手。
+- **死鎖強制回收保護**：當持有攻擊權 Token 的敵人進入「受擊硬直 / 暈眩」狀態，或取得 Token 後超過 **`2.5s`** 仍無法進入有效攻擊前搖（例如距離玩家過遠追不到），調度器必須強制回收 Token 並轉交給下一隻待命敵人，避免戰場集體罰站。
+
+---
+
+## 6. 戰鬥與手感調校參數總表（`[SerializeField]`）
+
+| 參數名稱 | 預設值 | 歸屬腳本 / SO | 備註 |
+|---|---|---|---|
+| `PerfectParryWindow` | `0.20s` | `CombatStateMachine` | 按下 `RMB` 起始窗口 |
+| `NormalBlockDamageMultiplier` | `0.50` | `CombatStateMachine` | 普通格擋承受傷害倍率（減傷 50%） |
+| `DodgeCooldown` | `1.00s` | `CombatStateMachine` | 閃避冷卻 |
+| `DodgeInvincibleDuration` | `0.30s` | `CombatStateMachine` | 閃避無敵與穿身期間 |
+| `OverlapRecoveryTimeout` | `0.30s` | `CombatStateMachine` | 穿身重疊延後恢復上限，超時微推開 |
+| `ChargeThreshold` | `0.25s` | `CombatStateMachine` | 長按 `LMB` 轉蓄力門檻（0 延遲先起輕擊） |
+| `InputBufferWindow` | `0.15s` | `CombatStateMachine` | 不可取消期間按鍵緩衝保留時間 |
+| `TurnTokenTimeout` | `2.50s` | `EnemyTurnScheduler` | 敵人佔用攻擊權超時回收秒數 |
+| `ValveCooldown` | `15.0s` | `WaterValveMechanism` | 單一水閥門重置冷卻 |
+| `WetDuration` | `8.0s` | `WaterValveMechanism` | 汽水系 / Boss 淋濕持續時間 |
+| `NormalBreakStunDuration` | `2.0s` | `EnemyData` | 普通小怪破甲暈眩秒數 |
+| `EliteBreakStunDuration` | `1.0s` | `EnemyData` | 精英怪破甲暈眩秒數（一般的一半） |
+| `PreemptiveStunDuration` | `3.0s` | `EnemyData` | 3D 投擲命中先制開戰暈眩秒數 |
+| `PostBattleInvincibleDuration` | `3.0s` | `EncounterCoordinator` | 撤退或敗北還原後 3D 無敵保護秒數 |
