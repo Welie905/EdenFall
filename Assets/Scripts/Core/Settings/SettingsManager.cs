@@ -80,7 +80,7 @@ namespace EdenFall.Core
             _audio.SetVolume(AudioChannel.Sfx, _data.sfxVolume);
         }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEBUG
         [ContextMenu("Debug/主音量設為 30%")]
         private void DebugSetMasterLow() => SetVolume(AudioChannel.Master, 0.3f);
 

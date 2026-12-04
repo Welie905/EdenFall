@@ -1,5 +1,5 @@
 using UnityEngine;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEBUG
 using UnityEngine.InputSystem;
 #endif
 
@@ -17,7 +17,7 @@ namespace EdenFall.Core
         [SerializeField, Tooltip("F7／F8 每次調整的主音量幅度（0～1）。")]
         private float volumeStep = 0.1f;
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEBUG
         private void Update()
         {
             Keyboard keyboard = Keyboard.current;

@@ -55,7 +55,7 @@ namespace EdenFall.Core
         public bool TryChangeState(GameState next)
         {
             if (_machine.TryChange(next)) return true;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEBUG
             Debug.LogWarning($"[GameStateManager] 拒絕非法轉換：{_machine.Current} → {next}");
 #endif
             return false;

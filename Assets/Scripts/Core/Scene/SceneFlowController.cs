@@ -156,7 +156,7 @@ namespace EdenFall.Core
             }
             else if (startupSceneName.StartsWith(battleScenePrefix, StringComparison.Ordinal))
             {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEBUG
                 // 直啟戰場：以 Debug 用預設 BattleContext 開戰。
                 SetAvatarParked(true);
                 var context = new BattleContext { BattleSceneName = startupSceneName };

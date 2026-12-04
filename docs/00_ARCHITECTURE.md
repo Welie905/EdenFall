@@ -166,7 +166,7 @@ flowchart LR
   2. 偵測若當前不是從 `Bootstrap` 啟動（例如開發時直接在 `SC002_AntiqueYard` 按 Play）：
      - **以同步 `SceneManager.LoadScene("Bootstrap", LoadSceneMode.Additive)`** 立即載入常駐場景，確保 `Core` 單例在當前測試場景物件的 `Start()` 執行前已完成 `Awake()` 初始化。
      - 標記測試場景為 `ActiveScene`，並透過 `GameBootstrap` 將 3D 玩家對齊該場景預設 `SpawnPoint`（每個探索場景必須恰有一個 `SpawnPoint` 勾選 `IsDefault`）。
-     - 直啟場景若為 `Title`，進入 `Title` 狀態；若為 `Battle_*`（例如 `Battle_Test`），以 Debug 用的預設 `BattleContext` 直接開戰，僅限 `#if UNITY_EDITOR || DEVELOPMENT_BUILD`。
+     - 直啟場景若為 `Title`，進入 `Title` 狀態；若為 `Battle_*`（例如 `Battle_Test`），以 Debug 用的預設 `BattleContext` 直接開戰，僅限 `#if UNITY_EDITOR || DEBUG`。
   3. **生命週期防呆契約**：所有場景物件（例如 `PersistentId`）讀取 `WorldStateRegistry` 或 `StoryFlags` 的邏輯**一律放在 `Start()`（或訂閱初始化完成事件）**，嚴禁在 `Awake()` 存取跨場景單例，避免直啟時序競態。
 
 ### `Bootstrap` 場景必備常駐物件清單
@@ -407,5 +407,5 @@ flowchart LR
    - **預設視窗與基準解析度**：預設 `1920×1080`、全螢幕無邊框（`FullScreenWindow`）、允許視窗縮放（`resizableWindow = true`）；所有 UI `CanvasScaler` 統一設為 `Scale With Screen Size`（參考解析度 `1920×1080`）。
    - **版本與圖示**：定版產品版本號（如 `0.1.0-demo`）與應用程式圖示（Icon）。
 4. **安全與除錯剝離**：
-   - 所有 Debug 作弊面板與快捷鍵（跳關、無敵、顯示 Token 等）必須包裹於 `#if UNITY_EDITOR || DEVELOPMENT_BUILD` 條件編譯內；最終發行版嚴禁勾選 `Development Build`。
+   - 所有 Debug 作弊面板與快捷鍵（跳關、無敵、顯示 Token 等）必須包裹於 `#if UNITY_EDITOR || DEBUG` 條件編譯內（Unity 6.6 起 `DEVELOPMENT_BUILD` 前置符號已棄用；`DEBUG` 只在 Editor 與勾選 `Development Build` 的建置中定義，效果相同）；最終發行版嚴禁勾選 `Development Build`。
    - 遊戲執行期間之存檔、設定與 Log 只可寫入 `Application.persistentDataPath`，嚴禁寫入遊戲安裝目錄（避免安裝於 `Program Files` 時無寫入權限）。
