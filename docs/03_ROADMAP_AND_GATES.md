@@ -29,14 +29,14 @@
 6. **基礎場景建置與 Build Settings 登錄**：建立 `Bootstrap`（**固定為 Build Index 0**）、`Title`、`SC001_Home`、`SC002_AntiqueYard`、`SC003_Guild`、`SC004_Checkpoint`、`SC005_Wasteland`、`SC006_SodaFactory`、`SC007_BossChamber`、`Battle_Test`（Phase 1 Spike 用）及 `Battle_Edge` / `Battle_Wild` / `Battle_Factory` / `Battle_Boss`，並全數加入 `EditorBuildSettings`。
 
 ### Phase 0 驗收閘門
-- [ ] Unity Console 無任何編譯錯誤或 Missing Script 警告。
-- [ ] 五個 `.asmdef` 編譯邊界測試通過（在 `Combat` 嘗試引用 `Exploration` 命名空間會觸發編譯錯誤）；測試組件可在 Test Runner 看到並執行一個空測試。
-- [ ] `manifest.json` 含 Cinemachine 3 與 test-framework，版本已回填文件。
-- [ ] 三檔 PC 畫質皆可切換，且每檔 `Renderer List` 有 `[0] PC_Renderer`、`[1] Battle2D_Renderer`；`Mobile` 品質等級已移除。
-- [ ] `.inputactions` 只有 `Exploration` / `Combat` / `UI` 三個 Map 與 `Keyboard&Mouse` 一個控制方案。
-- [ ] `AudioMixer` 暴露三個音量參數。
-- [ ] PlayerSettings（`ProductName`、`1920×1080`、`FullScreenWindow`、`resizableWindow`、Mono）、Layers 與碰撞矩陣符合上列。
-- [ ] Build Settings 第 0 個場景是 `Bootstrap`，上列 14 個場景全部登錄。
+- [x] Unity Console 無任何編譯錯誤或 Missing Script 警告。
+- [x] 五個 `.asmdef` 編譯邊界測試通過（在 `Combat` 嘗試引用 `Exploration` 命名空間會觸發編譯錯誤）；測試組件可在 Test Runner 看到並執行一個空測試。
+- [x] `manifest.json` 含 Cinemachine 3 與 test-framework，版本已回填文件。
+- [x] 三檔 PC 畫質皆可切換，且每檔 `Renderer List` 有 `[0] PC_Renderer`、`[1] Battle2D_Renderer`；`Mobile` 品質等級已移除。
+- [x] `.inputactions` 只有 `Exploration` / `Combat` / `UI` 三個 Map 與 `Keyboard&Mouse` 一個控制方案。
+- [x] `AudioMixer` 暴露三個音量參數。
+- [x] PlayerSettings（`ProductName`、`1920×1080`、`FullScreenWindow`、`resizableWindow`、Mono）、Layers 與碰撞矩陣符合上列。
+- [x] Build Settings 第 0 個場景是 `Bootstrap`，上列 14 個場景全部登錄。
 
 ---
 
@@ -54,14 +54,14 @@
 - **Spike 測試**：可透過 Debug 按鍵或測試門從 `SC002_AntiqueYard` Additive 疊加載入空殼 `Battle_Test` 再卸載返回。
 
 ### Phase 1 驗收閘門
-- [ ] **任意場景直啟**：從 `SC001`～`SC004` 任一場景直接按 Play，自動同步載入 `Bootstrap`，玩家正確對齊預設 `SpawnPoint`，Console 零 `NullReferenceException`。
-- [ ] **往返傳送無吸回**：`SC001_Home` ↔ `SC002_AntiqueYard` 往返傳送不重複觸發，Cinemachine 鏡頭無阻尼飛行瞬移。
-- [ ] **雙槽讀寫驗證**：手動存檔（暫停選單）、自動存檔、`saveRevision` 較新者「繼續遊戲」自動判定、指定槽位讀取、手動存檔讀回原位置與朝向，雙向驗證無誤。
-- [ ] **設定獨立持久化**：以 Debug 指令修改音量後開新局、重啟遊戲，`settings.json` 的值不變（設定面板 UI 於 Phase 3 驗收）。
-- [ ] **開新局重置驗證**：從遊玩狀態退回 `Title` 點擊「開始新遊戲」，背包含【簽證申請表】、投擲物 `0`（上限 `3`）、`WorldStateRegistry` 與 `StoryFlags` 皆徹底清空重置。
-- [ ] **Domain Reload 關閉下的重複 Play**：連續按 Play／停止 3 次，事件不重複觸發、直啟防呆不失效。
-- [ ] **EditMode 測試全綠**。
-- [ ] **3D↔2D 雙管線 Spike 驗證**：進出 `Battle_Test` 期間背景音訊不中斷、`Battle2D_Renderer` 正常渲染無 3D 霧效污染、返回探索後 3D 玩家座標與物理狀態完整恢復。
+- [x] **任意場景直啟**：從 `SC001`～`SC004` 任一場景直接按 Play，自動同步載入 `Bootstrap`，玩家正確對齊預設 `SpawnPoint`，Console 零 `NullReferenceException`。
+- [x] **往返傳送無吸回**：`SC001_Home` ↔ `SC002_AntiqueYard` 往返傳送不重複觸發，Cinemachine 鏡頭無阻尼飛行瞬移。
+- [x] **雙槽讀寫驗證**：手動存檔（暫停選單）、自動存檔、`saveRevision` 較新者「繼續遊戲」自動判定、指定槽位讀取、手動存檔讀回原位置與朝向，雙向驗證無誤。
+- [x] **設定獨立持久化**：以 Debug 指令修改音量後開新局、重啟遊戲，`settings.json` 的值不變（設定面板 UI 於 Phase 3 驗收）。
+- [x] **開新局重置驗證**：從遊玩狀態退回 `Title` 點擊「開始新遊戲」，背包含【簽證申請表】、投擲物 `0`（上限 `3`）、`WorldStateRegistry` 與 `StoryFlags` 皆徹底清空重置。
+- [x] **Domain Reload 關閉下的重複 Play**：連續按 Play／停止 3 次，事件不重複觸發、直啟防呆不失效。
+- [x] **EditMode 測試全綠**。
+- [x] **3D↔2D 雙管線 Spike 驗證**：進出 `Battle_Test` 期間背景音訊不中斷、`Battle2D_Renderer` 正常渲染無 3D 霧效污染、返回探索後 3D 玩家座標與物理狀態完整恢復。
 
 ---
 
