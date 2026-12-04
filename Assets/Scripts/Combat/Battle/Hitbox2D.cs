@@ -29,6 +29,12 @@ namespace EdenFall.Combat
         /// <summary>是否開啟中。</summary>
         public bool IsActive { get; private set; }
 
+        /// <summary>判定框目前的世界中心（已依面向鏡像；供表現層對位）。</summary>
+        public Vector2 WorldCenter => Center;
+
+        /// <summary>判定框大小（公尺）。</summary>
+        public Vector2 Size => size;
+
         private void Awake()
         {
             _owner = GetComponentInParent<ICombatant>();

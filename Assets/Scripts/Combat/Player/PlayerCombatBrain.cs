@@ -131,6 +131,10 @@ namespace EdenFall.Combat
         public float StateTime => _stateTime;
         /// <summary>蓄力是否已蓄滿。</summary>
         public bool IsChargeFull => State == PlayerCombatState.Charging && _stateTime >= _t.chargeFullTime;
+        /// <summary>蓄力進度 0～1（非蓄力狀態為 0；供表現層顯示）。</summary>
+        public float ChargeProgress => State == PlayerCombatState.Charging ? Progress01(_stateTime, _t.chargeFullTime) : 0f;
+        /// <summary>飲用進度 0～1（非飲用狀態為 0；供表現層顯示）。</summary>
+        public float HealProgress => State == PlayerCombatState.Healing ? Progress01(_stateTime, _t.healDuration) : 0f;
         /// <summary>緩衝槽中的指令。</summary>
         public CombatCommand BufferedCommand => _buffered;
         /// <summary>是否無敵（閃避中）。</summary>
@@ -598,6 +602,12 @@ namespace EdenFall.Combat
                 case PlayerAttackKind.Heavy: return _t.heavyRecovery;
                 default: return finisher ? _t.lightFinisherRecovery : _t.lightRecovery;
             }
+        }
+
+        private static float Progress01(float time, float duration)
+        {
+            if (duration <= 0f) return 1f;
+            return Math.Min(1f, Math.Max(0f, time / duration));
         }
     }
 }
