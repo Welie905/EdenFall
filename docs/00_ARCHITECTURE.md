@@ -18,7 +18,7 @@
 - **Enter Play Mode 設定（Domain Reload 已關閉）**：專案 `EditorSettings` 啟用 Enter Play Mode Options 且**關閉 Domain Reload**（加快進入 Play）。因此：
   - 所有 `static` 欄位、`static` 事件與靜態旗標（例如 `BattleEvents`、`ExplorationEvents`、`CoreServices`、`GameBootstrap` 直啟判定旗標）**必須**在 `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]` 方法中歸零／清空訂閱。
   - 新增任何 `static` 狀態時，同一個 PR 內必須附上對應的重置方法，否則視為未完成。
-- **Unity 6 API 規範**：剛體速度與阻尼一律使用 `linearVelocity`、`linearDamping`、`angularDamping`（3D/2D 通用）；單例／場景查詢使用 `FindFirstObjectByType`。
+- **Unity 6 API 規範**：剛體速度與阻尼一律使用 `linearVelocity`、`linearDamping`、`angularDamping`（3D/2D 通用）；場景查詢使用 `FindAnyObjectByType`（`FindFirstObjectByType` 依賴 instance ID 排序，自 Unity 6.6 起標為過時，不再使用）。
 - **檔案與文件衛生**：
   - 嚴禁在 `Assets/Scripts/` 下散落 `README.md`；所有設計與架構文件統一置於 `docs/`。
   - 所有公開類別與關鍵方法需附中文 `/// <summary>`；所有 `[SerializeField] private` 欄位必須加上 `[Tooltip("...")]`。
@@ -58,7 +58,7 @@ flowchart TD
 
 | 管道（皆在 `Core`） | 方向 | 用途 |
 |---|---|---|
-| `CoreServices`（服務註冊） | 任意模組 → Core 單例／介面 | 取得 `GameStateManager`、`SaveSystem`、`PlayerStats`、`IDialogueService` 等。Bootstrap 物件於 `Awake()` 呼叫 `CoreServices.Register<T>(this)`；其他物件**只能在 `Start()` 之後** `CoreServices.Get<T>()`。不另用 `FindFirstObjectByType` 找單例（`FindFirstObjectByType` 僅用於 Editor 工具與場景內查找） |
+| `CoreServices`（服務註冊） | 任意模組 → Core 單例／介面 | 取得 `GameStateManager`、`SaveSystem`、`PlayerStats`、`IDialogueService` 等。Bootstrap 物件於 `Awake()` 呼叫 `CoreServices.Register<T>(this)`；其他物件**只能在 `Start()` 之後** `CoreServices.Get<T>()`。不另用 `FindAnyObjectByType` 找單例（`FindAnyObjectByType` 僅用於 Editor 工具與場景內查找） |
 | `BattleEvents`（static 事件） | Exploration ↔ Combat ↔ UI | 開戰請求、戰鬥結束（勝利／撤退／敗北）、撤退請求、敵方 HUD 狀態廣播 |
 | `ExplorationEvents`（static 事件） | Exploration → UI | 可互動提示出現／消失、投擲物數量變化（HUD 不得直接讀 Exploration 腳本） |
 | `IDialogueService` ＋ `DialogueData` / `DialogueResult` | Exploration → Dialogue → 任意訂閱者 | 啟動對話；對話結束時以 `DialogueResult`（結果代碼）通知，由發起端自行決定後續（例如觸發強制戰） |
@@ -166,7 +166,7 @@ flowchart LR
   2. 偵測若當前不是從 `Bootstrap` 啟動（例如開發時直接在 `SC002_AntiqueYard` 按 Play）：
      - **以同步 `SceneManager.LoadScene("Bootstrap", LoadSceneMode.Additive)`** 立即載入常駐場景，確保 `Core` 單例在當前測試場景物件的 `Start()` 執行前已完成 `Awake()` 初始化。
      - 標記測試場景為 `ActiveScene`，並透過 `GameBootstrap` 將 3D 玩家對齊該場景預設 `SpawnPoint`（每個探索場景必須恰有一個 `SpawnPoint` 勾選 `IsDefault`）。
-     - 直啟場景若為 `Title`，進入 `Title` 狀態；若為 `Battle_*`（例如 `Battle_Test`），以 Debug 用的預設 `BattleContext` 直接開戰，僅限 `#if UNITY_EDITOR || DEVELOPMENT_BUILD`。
+     - 直啟場景若為 `Title`，進入 `Title` 狀態；若為 `Battle_*`（例如 `Battle_Test`），以 Debug 用的預設 `BattleContext` 直接開戰，僅限 `#if UNITY_EDITOR || DEBUG`。
   3. **生命週期防呆契約**：所有場景物件（例如 `PersistentId`）讀取 `WorldStateRegistry` 或 `StoryFlags` 的邏輯**一律放在 `Start()`（或訂閱初始化完成事件）**，嚴禁在 `Awake()` 存取跨場景單例，避免直啟時序競態。
 
 ### `Bootstrap` 場景必備常駐物件清單
@@ -407,5 +407,5 @@ flowchart LR
    - **預設視窗與基準解析度**：預設 `1920×1080`、全螢幕無邊框（`FullScreenWindow`）、允許視窗縮放（`resizableWindow = true`）；所有 UI `CanvasScaler` 統一設為 `Scale With Screen Size`（參考解析度 `1920×1080`）。
    - **版本與圖示**：定版產品版本號（如 `0.1.0-demo`）與應用程式圖示（Icon）。
 4. **安全與除錯剝離**：
-   - 所有 Debug 作弊面板與快捷鍵（跳關、無敵、顯示 Token 等）必須包裹於 `#if UNITY_EDITOR || DEVELOPMENT_BUILD` 條件編譯內；最終發行版嚴禁勾選 `Development Build`。
+   - 所有 Debug 作弊面板與快捷鍵（跳關、無敵、顯示 Token 等）必須包裹於 `#if UNITY_EDITOR || DEBUG` 條件編譯內（Unity 6.6 起 `DEVELOPMENT_BUILD` 前置符號已棄用；`DEBUG` 只在 Editor 與勾選 `Development Build` 的建置中定義，效果相同）；最終發行版嚴禁勾選 `Development Build`。
    - 遊戲執行期間之存檔、設定與 Log 只可寫入 `Application.persistentDataPath`，嚴禁寫入遊戲安裝目錄（避免安裝於 `Program Files` 時無寫入權限）。

@@ -99,7 +99,7 @@
 - **開工前提**：Boss 階段與招式表（[02](./02_COMBAT_AND_BALANCE.md) §4.3）、遠程敵人由哪一種敵人使用已定案（遠程機制確定要做；`SC006` 精英已定為非汽水系）。
 - `Combat/`：`EnemyTurnScheduler`（輪流發 Token ＋ `2.5s` 死鎖強制回收）、`BaseEnemyAI` 完整版 / `EliteEnemyAI`（舉盾擋正面蓄力、轉身延遲供繞背、紅光衝刺）、`EnemyProjectile2D`（遠程慢速可彈反）、`BossController`（汽水怪 Boss 階段調度）、`WaterValveMechanism`（`15.0s` CD / `8.0s` 淋濕）、`TelegraphController`（紅光預警）、`BattleCamera2D` 鏡頭震動。
 - `UI/`：`PauseMenuController` 完整版（加入設定入口與退出桌面）、`SettingsMenuController`（音效 Master/BGM/SFX、顯示模式與 15 秒解析度確認、VSync/FPS 上限、PC 低中高畫質、按鍵一覽圖、螢幕震動開關、恢復預設）、`BattleHUDController`（血條、破甲/淋濕狀態、操作提示）、`EndingScreenController`（Boss 勝利結算畫面返回 `Title`）。
-- **Debug 測試面板（僅 `#if UNITY_EDITOR || DEVELOPMENT_BUILD`）**：一鍵跳關、補滿投擲物/補品、無敵開關、顯示敵人破甲/淋濕倒數與攻擊 Token 狀態，供實機平衡調校。
+- **Debug 測試面板（僅 `#if UNITY_EDITOR || DEBUG`）**：一鍵跳關、補滿投擲物/補品、無敵開關、顯示敵人破甲/淋濕倒數與攻擊 Token 狀態，供實機平衡調校。
 
 ### Phase 3 驗收閘門
 - [ ] **群戰不重疊不罰站**：3 隻混編戰場不同幀重疊出手；打硬直佔權敵人時，超過 `2.5s` Token 自動轉交其他敵人。

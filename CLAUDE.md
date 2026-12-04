@@ -25,9 +25,9 @@
 - 五個模組各有獨立 `.asmdef`：`Core`、`Exploration`、`Combat`、`Dialogue`、`UI`；後四者只能依賴 `Core`，`Combat` 與 `Exploration` 嚴禁互相引用。
 - 跨模組溝通走 `Core/BattleEvents` 與 `IDialogueService`；不使用 `DontDestroyOnLoad`。
 - 場景物件讀取跨場景單例（`WorldStateRegistry`、`StoryFlags`）只能在 `Start()` 之後，不可在 `Awake()`。
-- 只用新版 Input System；剛體用 `linearVelocity` / `linearDamping`；用 `FindFirstObjectByType`。
+- 只用新版 Input System；剛體用 `linearVelocity` / `linearDamping`；場景查找用 `FindAnyObjectByType`（`FindFirstObjectByType` 自 Unity 6.6 起已棄用）。
 - 公開類別與關鍵方法附中文 `/// <summary>`；`[SerializeField] private` 欄位一律加 `[Tooltip]`；少用 `public` 欄位。
-- 遊戲邏輯計時用 `Time.deltaTime`；Debug 熱鍵與作弊面板包在 `#if UNITY_EDITOR || DEVELOPMENT_BUILD`。
+- 遊戲邏輯計時用 `Time.deltaTime`；Debug 熱鍵與作弊面板包在 `#if UNITY_EDITOR || DEBUG`。
 - 存檔、設定、Log 只寫 `Application.persistentDataPath`。
 - 修改既有腳本保持最小改動，不順手重構未提及的系統。
 

@@ -1,0 +1,58 @@
+using System.Collections;
+using UnityEngine;
+
+namespace EdenFall.Core
+{
+    /// <summary>
+    /// 3D 玩家在 Core 端的抽象（由 Exploration 的玩家控制器實作並註冊至 CoreServices），
+    /// 讓場景流程與存檔不必引用 Exploration 模組。
+    /// </summary>
+    public interface IPlayerAvatar
+    {
+        /// <summary>目前世界座標。</summary>
+        Vector3 Position { get; }
+
+        /// <summary>目前 Y 軸朝向（度）。</summary>
+        float Yaw { get; }
+
+        /// <summary>停止剛體速度並瞬移到指定位置與朝向（含鏡頭瞬移通知）。</summary>
+        void WarpTo(Vector3 position, float yaw);
+
+        /// <summary>
+        /// 停放／恢復：停放時停用控制、剛體轉 isKinematic、隱藏 Visuals（Title、Ending 使用），
+        /// 不 SetActive(false) 整個 Root。
+        /// </summary>
+        void SetParked(bool parked);
+    }
+
+    /// <summary>
+    /// 出生點在 Core 端的抽象（由 Exploration 的 SpawnPoint 實作），
+    /// 供 SceneFlowController 在新場景中以 GetComponentsInChildren 尋找。
+    /// </summary>
+    public interface ISpawnPoint
+    {
+        /// <summary>出生點 ID（同場景內唯一）。</summary>
+        string SpawnId { get; }
+
+        /// <summary>是否為場景預設出生點（每個探索場景恰好一個）。</summary>
+        bool IsDefault { get; }
+
+        /// <summary>出生位置。</summary>
+        Vector3 Position { get; }
+
+        /// <summary>出生朝向（度）。</summary>
+        float Yaw { get; }
+    }
+
+    /// <summary>
+    /// 畫面淡入淡出（由 UI 的 ScreenFader 實作並註冊）。使用 unscaled 時間。
+    /// </summary>
+    public interface IScreenFader
+    {
+        /// <summary>淡出到全黑。</summary>
+        IEnumerator FadeOut();
+
+        /// <summary>從全黑淡入。</summary>
+        IEnumerator FadeIn();
+    }
+}
