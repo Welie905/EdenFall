@@ -11,8 +11,8 @@
 - **渲染管線**：URP（`com.unity.render-pipelines.universal` `17.6.0`），中低規格預設。
 - **核心套件**：
   - `com.unity.inputsystem` (`1.20.1`)：全面使用新版 Input System，嚴禁使用舊版 `UnityEngine.Input`。
-  - `com.unity.cinemachine`（Cinemachine 3，Unity Companion License）：於 **Phase 0（Local 模式）** 正式安裝，供 3D 探索鏡頭與瞬移 API (`OnTargetObjectWarped`) 使用；安裝時鎖定確切版本號並回填本文件。
-  - `com.unity.test-framework`：於 Phase 0 安裝，供 EditMode 測試（測試組件 `EdenFall.Tests.EditMode`，見第 2 節）。
+  - `com.unity.cinemachine` (`6.6.0`)（Cinemachine 3 系列，Unity Companion License）：Phase 0 已安裝，供 3D 探索鏡頭與瞬移 API (`OnTargetObjectWarped`) 使用。Unity 6.6 起此套件版號改為對齊引擎，`6.6.0` 是本引擎版本唯一相容版本，API 沿用 Cinemachine 3（`Unity.Cinemachine` 命名空間）；連帶安裝依賴 `com.unity.splines`（解析為 `2.9.1`）。
+  - `com.unity.test-framework` (`1.8.0`)：Phase 0 已安裝，供 EditMode 測試（測試組件 `EdenFall.Tests.EditMode`，見第 2 節）。
 - **UI 技術**：一律使用 **uGUI ＋ TextMeshPro**（`com.unity.ugui`），不使用 UI Toolkit。中文介面使用 **Noto Sans TC**（Google Fonts，SIL Open Font License 1.1，可隨遊戲內嵌發布；發行版需附上 `OFL.txt` 授權檔），建立 TMP 動態 SDF 字型資產（Phase 1）。
 - **目標平台**：僅 Windows 64-bit；**不支援手把**，`.inputactions` 只保留 `Keyboard&Mouse` 控制方案。
 - **Enter Play Mode 設定（Domain Reload 已關閉）**：專案 `EditorSettings` 啟用 Enter Play Mode Options 且**關閉 Domain Reload**（加快進入 Play）。因此：
