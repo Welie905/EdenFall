@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace EdenFall.Core
 {
     /// <summary>開戰型態（docs/01_WORLD_AND_FLOW.md §5.1）。</summary>
@@ -23,11 +25,34 @@ namespace EdenFall.Core
     }
 
     /// <summary>
-    /// 遇敵載體（Phase 1 骨架）：由 3D 端組裝，經 <see cref="BattleEvents"/> 傳給 2D 端。
-    /// Phase 2 補上敵群 EnemyData[] 與 PreBattleSnapshot。
+    /// 遇敵載體：由 3D 端組裝，經 <see cref="BattleEvents"/> 傳給 2D 端；戰鬥期間由 <see cref="BattleSession"/> 持有。
     /// </summary>
     public sealed class BattleContext
     {
+        private readonly List<EnemyData> _enemies = new List<EnemyData>();
+
+        /// <summary>敵群（上限 <see cref="BattleEncounterProfile.MaxEnemies"/>）。</summary>
+        public IReadOnlyList<EnemyData> Enemies => _enemies;
+        /// <summary>來源編隊設定（掉落表）；Debug 直啟可為 null。</summary>
+        public BattleEncounterProfile Profile { get; private set; }
+        /// <summary>戰前快照（敗北還原用）；Debug 直啟可為 null。</summary>
+        public PreBattleSnapshot Snapshot { get; set; }
+
+        /// <summary>套用編隊：複製敵群（最多 3 隻、略過空項）並記住掉落表。</summary>
+        public BattleContext WithProfile(BattleEncounterProfile profile)
+        {
+            Profile = profile;
+            _enemies.Clear();
+            if (profile == null) return this;
+            foreach (EnemyData enemy in profile.Enemies)
+            {
+                if (enemy == null) continue;
+                if (_enemies.Count >= BattleEncounterProfile.MaxEnemies) break;
+                _enemies.Add(enemy);
+            }
+            return this;
+        }
+
         /// <summary>開戰型態。</summary>
         public EncounterType EncounterType { get; set; } = EncounterType.Normal;
         /// <summary>不可撤退（強制戰）。</summary>

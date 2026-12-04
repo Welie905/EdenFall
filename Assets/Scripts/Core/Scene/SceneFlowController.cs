@@ -249,6 +249,10 @@ namespace EdenFall.Core
         private IEnumerator ExitBattleRoutine(BattleOutcome outcome)
         {
             BattleContext context = Session.Current;
+            if (outcome == BattleOutcome.Defeat && CoreServices.TryGet(out IDefeatOverlay defeatOverlay))
+            {
+                yield return defeatOverlay.Play();
+            }
             yield return FadeOut();
             yield return UnloadScene(_battleScene);
             _battleScene = default;

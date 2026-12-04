@@ -3,7 +3,7 @@ using UnityEngine;
 namespace EdenFall.Core
 {
     /// <summary>
-    /// 一場戰鬥期間持有 <see cref="BattleContext"/>（Phase 2 加入 PreBattleSnapshot）；結算後清空。
+    /// 一場戰鬥期間持有 <see cref="BattleContext"/> 與其 <see cref="PreBattleSnapshot"/>；結算後清空。
     /// 只存在記憶體，不落盤。
     /// </summary>
     public sealed class BattleSession : MonoBehaviour, IResettableSystem
@@ -13,6 +13,9 @@ namespace EdenFall.Core
 
         /// <summary>是否有進行中的戰鬥。</summary>
         public bool IsActive => Current != null;
+
+        /// <summary>目前戰鬥的戰前快照；沒有時為 null。</summary>
+        public PreBattleSnapshot Snapshot => Current?.Snapshot;
 
         private void Awake()
         {

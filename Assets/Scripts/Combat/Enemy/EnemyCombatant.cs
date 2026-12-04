@@ -1,0 +1,200 @@
+using System;
+using EdenFall.Core;
+using UnityEngine;
+
+namespace EdenFall.Combat
+{
+    /// <summary>
+    /// 2D 敵人的戰鬥本體（Root）：持有 EnemyData 與執行期 HP、破甲、暈眩、硬直；
+    /// 受擊時以 <see cref="CombatDamageCalculator"/> 計算傷害與破甲。行為由同物件上的 AI 元件決定（可替換）。
+    /// </summary>
+    [RequireComponent(typeof(Rigidbody2D))]
+    [DisallowMultipleComponent]
+    public sealed class EnemyCombatant : MonoBehaviour, ICombatant
+    {
+        [SerializeField, Tooltip("敵人數值；由 BattleTransitionManager 生成時覆寫，Prefab 上可留預設值方便單獨測試。")]
+        private EnemyData data;
+
+        [SerializeField, Tooltip("被普通攻擊命中時的硬直秒數。")]
+        private float hitstunDuration = 0.3f;
+
+        [SerializeField, Tooltip("被完美格擋彈反時的硬直秒數。")]
+        private float parriedStunDuration = 0.6f;
+
+        [SerializeField, Tooltip("翻轉面向的視覺子物件（碰撞體留在 Root）。")]
+        private Transform visuals;
+
+        [SerializeField, Tooltip("死亡後幾秒移除物件。")]
+        private float despawnDelay = 0.6f;
+
+        private Rigidbody2D _rb;
+        private Collider2D[] _colliders;
+        private float _stunLeft;
+        private float _hitstunLeft;
+        private float _knockbackLeft;
+        private float _knockbackSpeed;
+
+        /// <summary>死亡時觸發。</summary>
+        public event Action<EnemyCombatant> Died;
+
+        /// <summary>被攻擊命中或彈反時觸發（AI 用來中斷出招）。</summary>
+        public event Action Interrupted;
+
+        /// <summary>敵人數值。</summary>
+        public EnemyData Data => data;
+        /// <summary>目前 HP。</summary>
+        public int Hp { get; private set; }
+        /// <summary>是否已永久破甲。</summary>
+        public bool ArmorBroken { get; private set; }
+        /// <summary>是否暈眩中。</summary>
+        public bool IsStunned => _stunLeft > 0f;
+        /// <summary>是否受擊硬直中。</summary>
+        public bool IsInHitstun => _hitstunLeft > 0f;
+        /// <summary>是否被擊退中。</summary>
+        public bool IsKnockedBack => _knockbackLeft > 0f;
+        /// <summary>精英舉盾中（Phase 3 由 EliteEnemyAI 設定；Phase 2 恆為 false）。</summary>
+        public bool ShieldRaised { get; set; }
+
+        /// <inheritdoc />
+        public CombatTeam Team => CombatTeam.Enemy;
+        /// <inheritdoc />
+        public bool IsAlive => Hp > 0;
+        /// <inheritdoc />
+        public int Facing { get; private set; } = -1;
+        /// <inheritdoc />
+        public Transform Root => transform;
+
+        private void Awake()
+        {
+            _rb = GetComponent<Rigidbody2D>();
+            _rb.freezeRotation = true;
+            _colliders = GetComponentsInChildren<Collider2D>();
+            if (data != null) Hp = data.MaxHp;
+            SetFacing(Facing);
+        }
+
+        /// <summary>生成後設定數值（BattleTransitionManager 呼叫）。</summary>
+        public void Initialize(EnemyData enemyData)
+        {
+            if (enemyData != null) data = enemyData;
+            Hp = data != null ? data.MaxHp : 1;
+            ArmorBroken = false;
+            _stunLeft = 0f;
+            _hitstunLeft = 0f;
+        }
+
+        /// <summary>設定面向（+1 右、-1 左），只翻轉 Visuals。</summary>
+        public void SetFacing(int facing)
+        {
+            Facing = facing >= 0 ? 1 : -1;
+            if (visuals != null)
+            {
+                Vector3 scale = visuals.localScale;
+                scale.x = Mathf.Abs(scale.x) * Facing;
+                visuals.localScale = scale;
+            }
+        }
+
+        /// <summary>進入暈眩（先制暈眩、破甲暈眩）；Boss 免疫由判定端處理。</summary>
+        public void Stun(float duration)
+        {
+            if (!IsAlive || duration <= 0f) return;
+            _stunLeft = Mathf.Max(_stunLeft, duration);
+            Interrupted?.Invoke();
+        }
+
+        /// <summary>水平移動（AI 呼叫；暈眩、硬直、擊退中無效）。</summary>
+        public void Move(float speed)
+        {
+            if (!CanAct || IsKnockedBack) return;
+            _rb.linearVelocity = new Vector2(speed, _rb.linearVelocity.y);
+        }
+
+        /// <summary>是否可行動（存活且非暈眩／硬直）。</summary>
+        public bool CanAct => IsAlive && !IsStunned && !IsInHitstun;
+
+        private void Update()
+        {
+            float dt = Time.deltaTime;
+            if (_stunLeft > 0f) _stunLeft = Mathf.Max(0f, _stunLeft - dt);
+            if (_hitstunLeft > 0f) _hitstunLeft = Mathf.Max(0f, _hitstunLeft - dt);
+        }
+
+        private void FixedUpdate()
+        {
+            if (_knockbackLeft > 0f)
+            {
+                _knockbackLeft -= Time.fixedDeltaTime;
+                _rb.linearVelocity = new Vector2(_knockbackSpeed, _rb.linearVelocity.y);
+            }
+            else if (!CanAct)
+            {
+                _rb.linearVelocity = new Vector2(0f, _rb.linearVelocity.y);
+            }
+        }
+
+        /// <inheritdoc />
+        public void ReceiveAttack(in AttackInfo info)
+        {
+            if (!IsAlive || data == null) return;
+
+            bool fromBehind = info.Source != null && CombatDamageCalculator.IsBehind(info.Source.Root.position.x, transform.position.x, Facing);
+            int effectiveDef = CombatDamageCalculator.EffectiveDefense(data.Defense, ArmorBroken, false);
+            int damage = CombatDamageCalculator.PlayerAttackDamage(info.Attack, effectiveDef, info.Heavy);
+            float stun = 0f;
+            if (info.Heavy)
+            {
+                HeavyHitResolution heavy = CombatDamageCalculator.ResolveHeavyHit(data.Tier, fromBehind, ShieldRaised, ArmorBroken, data.BreakStunDuration);
+                if (heavy.BreaksArmor) ArmorBroken = true;
+                stun = heavy.StunDuration;
+            }
+
+            Hp = Mathf.Max(0, Hp - damage);
+#if UNITY_EDITOR || DEBUG
+            Debug.Log($"[EnemyCombatant] {data.DisplayName} 受到 {damage} 傷害{(info.Heavy ? "（蓄力）" : string.Empty)}{(ArmorBroken ? "［已破甲］" : string.Empty)}，HP {Hp}/{data.MaxHp}");
+#endif
+            if (Hp <= 0)
+            {
+                Die();
+                return;
+            }
+
+            if (stun > 0f) Stun(stun);
+            else if (!IsStunned) _hitstunLeft = hitstunDuration;
+            if (info.Source != null) ApplyKnockback(info.Source.Root.position.x <= transform.position.x ? 1 : -1, hitstunDuration);
+            Interrupted?.Invoke();
+        }
+
+        /// <inheritdoc />
+        public void OnParried(ICombatant parrier)
+        {
+            if (!IsAlive) return;
+            _hitstunLeft = Mathf.Max(_hitstunLeft, parriedStunDuration);
+            if (parrier != null) ApplyKnockback(parrier.Root.position.x <= transform.position.x ? 1 : -1, 0.2f);
+            Interrupted?.Invoke();
+        }
+
+        private void ApplyKnockback(int direction, float duration)
+        {
+            float distance = data != null ? data.KnockbackDistance : 1f;
+            if (duration <= 0f || distance <= 0f || data != null && data.Tier == EnemyTier.Boss) return;
+            _knockbackSpeed = direction * distance / duration;
+            _knockbackLeft = duration;
+        }
+
+        private void Die()
+        {
+            _stunLeft = 0f;
+            _hitstunLeft = 0f;
+            _knockbackLeft = 0f;
+            _rb.linearVelocity = Vector2.zero;
+            foreach (Collider2D col in _colliders)
+            {
+                if (col != null) col.enabled = false;
+            }
+            _rb.bodyType = RigidbodyType2D.Kinematic;
+            Died?.Invoke(this);
+            Destroy(gameObject, despawnDelay);
+        }
+    }
+}

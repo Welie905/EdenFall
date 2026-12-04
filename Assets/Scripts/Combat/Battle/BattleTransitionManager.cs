@@ -1,0 +1,212 @@
+using System.Collections.Generic;
+using EdenFall.Core;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace EdenFall.Combat
+{
+    /// <summary>
+    /// 2D 戰鬥流程控制（Bootstrap 常駐）：
+    /// 收到 <see cref="BattleEvents.BattleRequested"/> 時請 SceneFlowController 載入戰場；戰場載入後在 <see cref="BattleArena"/>
+    /// 生成 2D 玩家與敵群並套用開戰型態（投擲先制暈眩／敵先碰到的開場硬直）；
+    /// 監看勝敗並發起結算（勝利先發掉落）；處理暫停選單的撤退請求（強制戰拒絕）。
+    /// 不存取任何 3D 物件：3D 端的凍結與還原由 Exploration 訂閱 BattleEvents 自行處理。
+    /// </summary>
+    public sealed class BattleTransitionManager : MonoBehaviour
+    {
+        [SerializeField, Tooltip("2D 玩家 Prefab（Root 掛 CombatStateMachine）。")]
+        private CombatStateMachine player2DPrefab;
+
+        [SerializeField, Tooltip("敵人全滅後等待幾秒再結算（讓最後一擊演出）。")]
+        private float victoryDelay = 1.0f;
+
+        [SerializeField, Tooltip("玩家 HP 歸零後等待幾秒再進戰敗過場。")]
+        private float defeatDelay = 0.8f;
+
+        [SerializeField, Tooltip("Debug 直啟戰場（BattleContext 沒有敵群）時使用的編隊；僅 Editor／Development Build 生效。")]
+        private BattleEncounterProfile debugFallbackProfile;
+
+        private readonly List<EnemyCombatant> _enemies = new List<EnemyCombatant>();
+        private CombatStateMachine _player;
+        private BattleContext _context;
+        private BattleOutcome _pendingOutcome;
+        private float _pendingDelay = -1f;
+
+        private void Awake()
+        {
+            CoreServices.Register(this);
+        }
+
+        private void OnEnable()
+        {
+            BattleEvents.BattleRequested += HandleBattleRequested;
+            BattleEvents.BattleStarted += HandleBattleStarted;
+            BattleEvents.BattleEnded += HandleBattleEnded;
+            BattleEvents.BattleAborted += HandleBattleAborted;
+            BattleEvents.RetreatRequested += HandleRetreatRequested;
+        }
+
+        private void OnDisable()
+        {
+            BattleEvents.BattleRequested -= HandleBattleRequested;
+            BattleEvents.BattleStarted -= HandleBattleStarted;
+            BattleEvents.BattleEnded -= HandleBattleEnded;
+            BattleEvents.BattleAborted -= HandleBattleAborted;
+            BattleEvents.RetreatRequested -= HandleRetreatRequested;
+        }
+
+        private void OnDestroy()
+        {
+            CoreServices.Unregister(this);
+        }
+
+        /// <summary>目前戰鬥是否可撤退（有戰鬥且非強制戰）。</summary>
+        public bool CanRetreat => _context != null && !_context.IsForced;
+
+        // ------------------------------------------------------------------ 事件
+
+        private void HandleBattleRequested(BattleContext context)
+        {
+            if (context == null || !CoreServices.TryGet(out SceneFlowController flow)) return;
+            if (!flow.EnterBattle(context))
+            {
+#if UNITY_EDITOR || DEBUG
+                Debug.LogWarning($"[BattleTransitionManager] 開戰請求被拒絕（場景 {context.BattleSceneName}）。");
+#endif
+            }
+        }
+
+        private void HandleBattleStarted(BattleContext context)
+        {
+            Clear();
+            _context = context;
+            BattleArena arena = BattleArena.FindIn(SceneManager.GetSceneByName(context.BattleSceneName));
+            if (arena == null)
+            {
+                Debug.LogError($"[BattleTransitionManager] 戰場 {context.BattleSceneName} 沒有 BattleArena，無法生成戰鬥單位。");
+                return;
+            }
+
+            SpawnPlayer(arena, context);
+            SpawnEnemies(arena, ResolveEnemies(context), context.EncounterType == EncounterType.PlayerFirstStrike);
+            if (arena.BattleCamera != null && _player != null) arena.BattleCamera.SetTarget(_player.transform);
+        }
+
+        private void HandleBattleEnded(BattleOutcome outcome, BattleContext context) => Clear();
+
+        private void HandleBattleAborted(BattleContext context) => Clear();
+
+        private void HandleRetreatRequested()
+        {
+            if (!CanRetreat || _pendingDelay >= 0f) return;
+            if (CoreServices.TryGet(out SceneFlowController flow)) flow.ExitBattle(BattleOutcome.Retreat);
+        }
+
+        // ------------------------------------------------------------------ 生成
+
+        private IReadOnlyList<EnemyData> ResolveEnemies(BattleContext context)
+        {
+#if UNITY_EDITOR || DEBUG
+            if (context.Enemies.Count == 0 && debugFallbackProfile != null)
+            {
+                context.WithProfile(debugFallbackProfile);
+            }
+#endif
+            return context.Enemies;
+        }
+
+        private void SpawnPlayer(BattleArena arena, BattleContext context)
+        {
+            if (player2DPrefab == null)
+            {
+                Debug.LogError("[BattleTransitionManager] 未指定 2D 玩家 Prefab。", this);
+                return;
+            }
+            _player = Instantiate(player2DPrefab, arena.PlayerSpawn.position, Quaternion.identity, arena.transform);
+            _player.Defeated += HandlePlayerDefeated;
+            _player.BeginBattle(context.EncounterType == EncounterType.EnemyAmbush);
+        }
+
+        private void SpawnEnemies(BattleArena arena, IReadOnlyList<EnemyData> enemies, bool firstStrike)
+        {
+            for (int i = 0; i < enemies.Count; i++)
+            {
+                EnemyData data = enemies[i];
+                if (data == null || data.BattlePrefab == null)
+                {
+                    Debug.LogError($"[BattleTransitionManager] 敵人資料 {(data != null ? data.name : "null")} 缺少 BattlePrefab。", this);
+                    continue;
+                }
+                GameObject instance = Instantiate(data.BattlePrefab, arena.EnemySpawnPosition(i), Quaternion.identity, arena.transform);
+                EnemyCombatant enemy = instance.GetComponent<EnemyCombatant>();
+                if (enemy == null)
+                {
+                    Debug.LogError($"[BattleTransitionManager] {data.BattlePrefab.name} 缺少 EnemyCombatant。", instance);
+                    continue;
+                }
+                enemy.Initialize(data);
+                if (_player != null) enemy.SetFacing(_player.transform.position.x < instance.transform.position.x ? -1 : 1);
+                BaseEnemyAI ai = instance.GetComponent<BaseEnemyAI>();
+                if (ai != null && _player != null) ai.SetTarget(_player.transform);
+                enemy.Died += HandleEnemyDied;
+                // 投擲命中開戰：第 1 隻敵人帶先制暈眩（Boss 免疫）。
+                if (firstStrike && _enemies.Count == 0 && data.Tier != EnemyTier.Boss) enemy.Stun(data.PreemptiveStunDuration);
+                _enemies.Add(enemy);
+            }
+        }
+
+        // ------------------------------------------------------------------ 勝敗
+
+        private void HandleEnemyDied(EnemyCombatant enemy)
+        {
+            _enemies.Remove(enemy);
+            if (_enemies.Count == 0 && _pendingDelay < 0f && _player != null && _player.IsAlive)
+            {
+                Schedule(BattleOutcome.Victory, victoryDelay);
+            }
+        }
+
+        private void HandlePlayerDefeated()
+        {
+            if (_pendingDelay >= 0f && _pendingOutcome == BattleOutcome.Victory) return;
+            Schedule(BattleOutcome.Defeat, defeatDelay);
+        }
+
+        private void Schedule(BattleOutcome outcome, float delay)
+        {
+            _pendingOutcome = outcome;
+            _pendingDelay = Mathf.Max(0f, delay);
+        }
+
+        private void Update()
+        {
+            if (_pendingDelay < 0f) return;
+            _pendingDelay -= Time.deltaTime;
+            if (_pendingDelay > 0f) return;
+            if (!CoreServices.TryGet(out SceneFlowController flow) || !CoreServices.TryGet(out GameStateManager state)) return;
+            // 暫停中不結算（timeScale 0 時倒數也停住）；流程忙碌時下一幀重試。
+            if (state.CurrentState != GameState.Combat || flow.IsBusy) return;
+
+            BattleOutcome outcome = _pendingOutcome;
+            BattleEncounterProfile profile = _context != null ? _context.Profile : null;
+            if (flow.ExitBattle(outcome))
+            {
+                _pendingDelay = -1f;
+                if (outcome == BattleOutcome.Victory) LootDropper.Grant(profile);
+            }
+        }
+
+        private void Clear()
+        {
+            if (_player != null) _player.Defeated -= HandlePlayerDefeated;
+            foreach (EnemyCombatant enemy in _enemies)
+            {
+                if (enemy != null) enemy.Died -= HandleEnemyDied;
+            }
+            _enemies.Clear();
+            _player = null;
+            _context = null;
+            _pendingDelay = -1f;
+        }
+    }
+}
