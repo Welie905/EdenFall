@@ -19,10 +19,13 @@ namespace EdenFall.Core
         public static event Action<BattleContext> BattleAborted;
         /// <summary>暫停選單請求撤退。</summary>
         public static event Action RetreatRequested;
+        /// <summary>勝利掉落已發放（實際發放數, 因上限未發放數）。</summary>
+        public static event Action<int, int> LootGranted;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
+            LootGranted = null;
             BattleRequested = null;
             BattleStarted = null;
             BattleEnded = null;
@@ -44,5 +47,8 @@ namespace EdenFall.Core
 
         /// <summary>發布撤退請求。</summary>
         public static void RaiseRetreatRequested() => RetreatRequested?.Invoke();
+
+        /// <summary>發布掉落結果。</summary>
+        public static void RaiseLootGranted(int granted, int overflow) => LootGranted?.Invoke(granted, overflow);
     }
 }

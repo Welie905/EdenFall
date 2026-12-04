@@ -4,9 +4,9 @@ using UnityEngine;
 namespace EdenFall.UI
 {
     /// <summary>
-    /// ESC 暫停選單（常駐 Canvas，Phase 1 最小版）：繼續／手動存檔（僅探索暫停）／讀取存檔／返回標題。
+    /// ESC 暫停選單（常駐 Canvas）：繼續／手動存檔（僅探索暫停）／戰鬥撤退（僅戰鬥暫停，強制戰反灰）／讀取存檔／返回標題。
     /// 狀態進入 Paused 時顯示、離開時隱藏並清掉子面板。ESC 依序關閉彈窗 → 存檔面板 → 恢復遊戲。
-    /// Phase 2 加入戰鬥撤退，Phase 3 加入設定與退出桌面。
+    /// 撤退經 <see cref="BattleEvents.RaiseRetreatRequested"/> 發布，不直接呼叫 Combat。Phase 3 加入設定與退出桌面。
     /// </summary>
     [RequireComponent(typeof(CanvasGroup))]
     public sealed class PauseMenuController : MonoBehaviour
@@ -16,6 +16,15 @@ namespace EdenFall.UI
 
         [SerializeField, Tooltip("手動存檔按鈕（只在探索暫停可用）。")]
         private UnityEngine.UI.Button saveButton;
+
+        [SerializeField, Tooltip("戰鬥撤退按鈕（只在戰鬥暫停顯示；強制戰反灰）。")]
+        private UnityEngine.UI.Button retreatButton;
+
+        [SerializeField, Tooltip("強制戰時顯示的「此戰鬥無法撤退」小字（可空）。")]
+        private GameObject retreatUnavailableNote;
+
+        [SerializeField, Tooltip("撤退前的確認訊息。")]
+        private string retreatConfirmMessage = "撤退會保留戰鬥中的損耗，且敵人會滿編復活，確定要撤退嗎？";
 
         [SerializeField, Tooltip("讀取存檔按鈕。")]
         private UnityEngine.UI.Button loadButton;
@@ -56,6 +65,7 @@ namespace EdenFall.UI
             UIVisibility.SetVisible(_group, false);
             if (resumeButton != null) resumeButton.onClick.AddListener(HandleResume);
             if (saveButton != null) saveButton.onClick.AddListener(HandleSave);
+            if (retreatButton != null) retreatButton.onClick.AddListener(HandleRetreat);
             if (loadButton != null) loadButton.onClick.AddListener(HandleLoad);
             if (titleButton != null) titleButton.onClick.AddListener(HandleReturnToTitle);
         }
@@ -89,7 +99,20 @@ namespace EdenFall.UI
 
         private void Show()
         {
-            if (saveButton != null) saveButton.interactable = _state.CanManualSave;
+            bool fromCombat = _state.PausedFrom == GameState.Combat;
+            bool canRetreat = fromCombat && CanRetreat();
+            // 戰鬥暫停時「存檔」改為「戰鬥撤退」。
+            if (saveButton != null)
+            {
+                saveButton.gameObject.SetActive(!fromCombat);
+                saveButton.interactable = _state.CanManualSave;
+            }
+            if (retreatButton != null)
+            {
+                retreatButton.gameObject.SetActive(fromCombat);
+                retreatButton.interactable = canRetreat;
+            }
+            if (retreatUnavailableNote != null) retreatUnavailableNote.SetActive(fromCombat && !canRetreat);
             UIVisibility.SetVisible(_group, true);
             UIVisibility.Select(resumeButton);
         }
@@ -114,6 +137,22 @@ namespace EdenFall.UI
             bool ok = _saveSystem.TrySaveManual();
             if (toast != null) toast.Show(ok ? saveSuccessMessage : saveFailedMessage);
             // 存檔後留在本頁，讀檔面板若開著由 Saved 事件自動刷新。
+        }
+
+        private static bool CanRetreat()
+        {
+            return CoreServices.TryGet(out BattleSession session) && session.Current != null && !session.Current.IsForced;
+        }
+
+        private void HandleRetreat()
+        {
+            if (!IsInteractive || _state.PausedFrom != GameState.Combat || !CanRetreat()) return;
+            if (confirmDialog == null)
+            {
+                BattleEvents.RaiseRetreatRequested();
+                return;
+            }
+            confirmDialog.Show(retreatConfirmMessage, BattleEvents.RaiseRetreatRequested, () => UIVisibility.Select(retreatButton));
         }
 
         private void HandleLoad()

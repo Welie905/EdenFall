@@ -22,6 +22,9 @@ namespace EdenFall.Core
         [SerializeField, Tooltip("隱藏房裝備清單；以拾取物 PersistentId 判斷是否已取得。")]
         private List<EquipmentBonus> equipmentBonuses = new List<EquipmentBonus>();
 
+        [SerializeField, Tooltip("補品回復量（探索與戰鬥共用）。")]
+        private int potionHealAmount = 40;
+
         private int _hp;
         private int _equipAttack;
         private int _equipDefense;
@@ -91,6 +94,30 @@ namespace EdenFall.Core
         {
             SetHp(maxHp);
         }
+
+        /// <summary>
+        /// 可否飲用補品（探索 Q 與戰鬥 Q 共用）：HP 已滿或補品為 0 時不可。
+        /// </summary>
+        public PotionUseResult CheckPotion()
+        {
+            if (!CoreServices.TryGet(out InventoryManager inventory)) return PotionUseResult.Unavailable;
+            return PotionRules.Check(_hp, maxHp, inventory.Potions);
+        }
+
+        /// <summary>
+        /// 飲用補品：扣 1 個並回復 <see cref="PotionHealAmount"/>（探索中立即呼叫；戰鬥中於 HealDuration 結束時呼叫）。
+        /// </summary>
+        public PotionUseResult TryDrinkPotion()
+        {
+            PotionUseResult check = CheckPotion();
+            if (check != PotionUseResult.Ok) return check;
+            if (!CoreServices.Get<InventoryManager>().TryConsumePotion()) return PotionUseResult.NoPotion;
+            Heal(potionHealAmount);
+            return PotionUseResult.Ok;
+        }
+
+        /// <summary>補品回復量。</summary>
+        public int PotionHealAmount => potionHealAmount;
 
         /// <summary>依 WorldStateRegistry 重新計算裝備加成。</summary>
         public void RecalculateEquipment()

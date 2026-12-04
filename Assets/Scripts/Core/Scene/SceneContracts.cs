@@ -55,4 +55,13 @@ namespace EdenFall.Core
         /// <summary>從全黑淡入。</summary>
         IEnumerator FadeIn();
     }
+
+    /// <summary>
+    /// 戰敗過場（由 UI 的 DefeatOverlay 實作並註冊）：顯示「戰敗重整中」約 1～1.5 秒。使用 unscaled 時間。
+    /// </summary>
+    public interface IDefeatOverlay
+    {
+        /// <summary>播放戰敗過場（顯示到結束後收起）。</summary>
+        IEnumerator Play();
+    }
 }
