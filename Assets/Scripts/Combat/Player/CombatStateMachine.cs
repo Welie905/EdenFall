@@ -105,7 +105,7 @@ namespace EdenFall.Combat
         private void Update()
         {
             _brain.Tick(Time.deltaTime, _motor.IsGrounded);
-            float horizontal = _input != null ? _input.CombatMove.x : 0f;
+            float horizontal = _input != null ? _input.CombatMove : 0f;
             _motor.SetMoveInput(horizontal, _brain.CanMoveHorizontally);
         }
 
