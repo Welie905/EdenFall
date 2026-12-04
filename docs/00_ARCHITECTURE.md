@@ -18,7 +18,7 @@
 - **Enter Play Mode 設定（Domain Reload 已關閉）**：專案 `EditorSettings` 啟用 Enter Play Mode Options 且**關閉 Domain Reload**（加快進入 Play）。因此：
   - 所有 `static` 欄位、`static` 事件與靜態旗標（例如 `BattleEvents`、`ExplorationEvents`、`CoreServices`、`GameBootstrap` 直啟判定旗標）**必須**在 `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]` 方法中歸零／清空訂閱。
   - 新增任何 `static` 狀態時，同一個 PR 內必須附上對應的重置方法，否則視為未完成。
-- **Unity 6 API 規範**：剛體速度與阻尼一律使用 `linearVelocity`、`linearDamping`、`angularDamping`（3D/2D 通用）；單例／場景查詢使用 `FindFirstObjectByType`。
+- **Unity 6 API 規範**：剛體速度與阻尼一律使用 `linearVelocity`、`linearDamping`、`angularDamping`（3D/2D 通用）；場景查詢使用 `FindAnyObjectByType`（`FindFirstObjectByType` 依賴 instance ID 排序，自 Unity 6.6 起標為過時，不再使用）。
 - **檔案與文件衛生**：
   - 嚴禁在 `Assets/Scripts/` 下散落 `README.md`；所有設計與架構文件統一置於 `docs/`。
   - 所有公開類別與關鍵方法需附中文 `/// <summary>`；所有 `[SerializeField] private` 欄位必須加上 `[Tooltip("...")]`。
@@ -58,7 +58,7 @@ flowchart TD
 
 | 管道（皆在 `Core`） | 方向 | 用途 |
 |---|---|---|
-| `CoreServices`（服務註冊） | 任意模組 → Core 單例／介面 | 取得 `GameStateManager`、`SaveSystem`、`PlayerStats`、`IDialogueService` 等。Bootstrap 物件於 `Awake()` 呼叫 `CoreServices.Register<T>(this)`；其他物件**只能在 `Start()` 之後** `CoreServices.Get<T>()`。不另用 `FindFirstObjectByType` 找單例（`FindFirstObjectByType` 僅用於 Editor 工具與場景內查找） |
+| `CoreServices`（服務註冊） | 任意模組 → Core 單例／介面 | 取得 `GameStateManager`、`SaveSystem`、`PlayerStats`、`IDialogueService` 等。Bootstrap 物件於 `Awake()` 呼叫 `CoreServices.Register<T>(this)`；其他物件**只能在 `Start()` 之後** `CoreServices.Get<T>()`。不另用 `FindAnyObjectByType` 找單例（`FindAnyObjectByType` 僅用於 Editor 工具與場景內查找） |
 | `BattleEvents`（static 事件） | Exploration ↔ Combat ↔ UI | 開戰請求、戰鬥結束（勝利／撤退／敗北）、撤退請求、敵方 HUD 狀態廣播 |
 | `ExplorationEvents`（static 事件） | Exploration → UI | 可互動提示出現／消失、投擲物數量變化（HUD 不得直接讀 Exploration 腳本） |
 | `IDialogueService` ＋ `DialogueData` / `DialogueResult` | Exploration → Dialogue → 任意訂閱者 | 啟動對話；對話結束時以 `DialogueResult`（結果代碼）通知，由發起端自行決定後續（例如觸發強制戰） |
