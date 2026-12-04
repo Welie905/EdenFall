@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68797f4b0777490469a5836c9c2c1a2d, type: 3}
+  m_Name: Encounter_WildGrunts
+  m_EditorClassIdentifier: EdenFall.Core::EdenFall.Core.BattleEncounterProfile
+  enemies:
+  - {fileID: 11400000, guid: 4f32510df6410f64387c7c87ebca1208, type: 2}
+  - {fileID: 11400000, guid: 4f32510df6410f64387c7c87ebca1208, type: 2}
+  battleSceneName: Battle_Wild
+  potionDrop: 1
