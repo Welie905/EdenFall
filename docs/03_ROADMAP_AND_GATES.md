@@ -26,7 +26,7 @@
    - `CompanyName` **本階段不設定**（負責人決定延後；必須在任何測試版發給他人之前定案，見 [00](./00_ARCHITECTURE.md) §9）。
    - 建立 Layers（至少 `Player3D`、`Enemy3D`、`Interactable`、`Portal`、`Battle2D`、`Player2D`、`Enemy2D`、`Hitbox2D`）與 3D / 2D 物理碰撞矩陣，確保 3D 與 `Battle2D` 層互不碰撞、相機 Culling Mask 可分離。
 5. **Assembly Definitions 建立**：於 `Assets/Scripts/` 五大目錄建立 `EdenFall.Core.asmdef`、`EdenFall.Exploration.asmdef`、`EdenFall.Combat.asmdef`、`EdenFall.Dialogue.asmdef`、`EdenFall.UI.asmdef`（僅允許單向依賴 `Core`），並於 `Assets/Tests/EditMode/` 建立 `EdenFall.Tests.EditMode.asmdef`（僅 Editor 平台）。
-6. **基礎場景建置與 Build Settings 登錄**：建立 `Bootstrap`（**固定為 Build Index 0**）、`Title`、`SC001_Home`、`SC002_AntiqueYard`、`SC003_Guild`、`SC004_Checkpoint`、`SC005_Wasteland`、`SC006_SodaFactory`、`SC007_BossChamber`、`Battle_Test`（Phase 1 Spike 用）及 `Battle_Edge` / `Battle_Wild` / `Battle_Factory`，並全數加入 `EditorBuildSettings`。
+6. **基礎場景建置與 Build Settings 登錄**：建立 `Bootstrap`（**固定為 Build Index 0**）、`Title`、`SC001_Home`、`SC002_AntiqueYard`、`SC003_Guild`、`SC004_Checkpoint`、`SC005_Wasteland`、`SC006_SodaFactory`、`SC007_BossChamber`、`Battle_Test`（Phase 1 Spike 用）及 `Battle_Edge` / `Battle_Wild` / `Battle_Factory` / `Battle_Boss`，並全數加入 `EditorBuildSettings`。
 
 ### Phase 0 驗收閘門
 - [ ] Unity Console 無任何編譯錯誤或 Missing Script 警告。
@@ -36,7 +36,7 @@
 - [ ] `.inputactions` 只有 `Exploration` / `Combat` / `UI` 三個 Map 與 `Keyboard&Mouse` 一個控制方案。
 - [ ] `AudioMixer` 暴露三個音量參數。
 - [ ] PlayerSettings（`ProductName`、`1920×1080`、`FullScreenWindow`、`resizableWindow`、Mono）、Layers 與碰撞矩陣符合上列。
-- [ ] Build Settings 第 0 個場景是 `Bootstrap`，上列 13 個場景全部登錄。
+- [ ] Build Settings 第 0 個場景是 `Bootstrap`，上列 14 個場景全部登錄。
 
 ---
 
@@ -49,7 +49,7 @@
 - `Core/`：`CoreServices`（服務註冊）、`GameBootstrap`（同步 `[BeforeSceneLoad]` 直啟防呆 + `IResettableSystem` Session 重置）、`GameStateManager`（7 態＋合法轉換表）、`InputReader`（含切圖 `ResetHeldStates`）、`SceneFlowController`（含返回標題／讀檔拆除流程）、`SaveSystem` / `SaveData`（原子寫入 + `saveRevision` 判定 + `saveVersion`）、`WorldStateRegistry` / `PersistentId`（GUID 防呆與 `Start()` 比對）、`PlayerStats` / `InventoryManager`、`StoryFlags`、`BattleEvents`、`BattleContext` / `BattleSession` 骨架、`SceneInfo`、`AudioManager` / `SettingsManager`（唯一 `AudioListener`）。所有 static 狀態附 `SubsystemRegistration` 重置。
 - `Exploration/`：`Portal` / `SpawnPoint`（錯開回程門外、`AutosaveOnArrival`、`IsDefault`）、`ExplorationCameraRig`（Cinemachine 3 瞬移與局部 `CameraBounds` 綁定）、`ExplorationController`（精簡版 3D 移動與跳躍）。
 - `UI/`：`TitleMenuController`（開新局 / 繼續較新者 / 指定讀手動或自動槽 / 系統設定 / 退出）、`LoadSavePanel`、`ConfirmDialog`、`PauseMenuController` 最小版（繼續 / 手動存檔 / 讀取存檔 / 返回標題）、`ScreenFader`、`ToastNotifier`。標題的「系統設定」按鈕在 Phase 3 前先反灰。
-- **中文字型**：選定中文字型（確認授權可隨遊戲發布）並建立 TMP 動態字型資產。
+- **中文字型**：匯入 Noto Sans TC（SIL OFL 1.1）並建立 TMP 動態 SDF 字型資產；字型原檔與 `OFL.txt` 一起放在 `Assets/Art/Fonts/`。
 - **EditMode 測試**：`SaveSystem`（`saveRevision` 比較、原子寫入、損毀與版本不相容偵測）、`GameStateManager` 合法轉換表。
 - **Spike 測試**：可透過 Debug 按鍵或測試門從 `SC002_AntiqueYard` Additive 疊加載入空殼 `Battle_Test` 再卸載返回。
 
@@ -68,13 +68,15 @@
 ## Phase 2：完整探索遇敵、暫代對話與 2D 戰鬥核心
 
 ### 開工前提
-- [02](./02_COMBAT_AND_BALANCE.md) §4.4 資源經濟、§6.1 待定參數、反叛幫組長數值，以及 [01](./01_WORLD_AND_FLOW.md) §4.1 探索資源規則已由負責人定案（未定案者可用暫定值開工，但 Phase 2 驗收前必須定案）。
+- [02](./02_COMBAT_AND_BALANCE.md) §4.4 資源經濟、§6.1 手感參數、反叛幫組長數值，以及 [01](./01_WORLD_AND_FLOW.md) §4.1 探索資源規則皆已定案（2026-12-04）；數值為起始值，實機調整後回填文件。
+- 3D 敵人外觀形式仍待定，Phase 2 先用佔位方塊實作，不影響邏輯。
 
 ### 交付清單
 - `Core/`：`IDialogueService`、`DialogueData` / `DialogueResult`、`ExplorationEvents`、`IFreezable`、`BattleEncounterProfile`、`EnemyData`、`BattleContext` / `PreBattleSnapshot` / `BattleSession` 完整版。
 - `Dialogue/`：`PlaceholderDialogueService`（含佔位立繪槽與自有對話框 View，供 `SC003` 交表取證與 `SC004` 交證觸發單挑）。
 - `Exploration/`：完整版 `ExplorationController`（含投擲拋物線 `LineRenderer`）、`BillboardToCamera`（地圖固定 2D NPC 佔位 Plane/Sprite 完全對齊斜 45° 鏡頭）、`Interactable` / `PickupItem`（含免費門前補給點與隱藏房 `+3攻/+3甲` 裝備）、`FlagGatedObject`、`ExplorationEnemy`（巡邏／追擊／衝刺／無敵閃爍）、`ScriptedEncounter`、`ThrowableProjectile`、`EncounterTrigger`（3 種開戰型態判定，含背襲點積判定）、`EncounterCoordinator`（3D 端銷毀、撤退復活+3s無敵、敗北還原+3s無敵）、`ExplorationFreezer`（凍結整個 3D 世界的 `IFreezable`）。
 - `Combat/`：`BattleTransitionManager`、`CombatStateMachine`（零延遲輕擊轉蓄力、禁空中蓄力＋落地取消、`0.15s` 全狀態輸入緩衝、閃避穿身重疊推開、§2.4 受擊總則）、`Player2DMotor`、`Hitbox2D` / `Hurtbox2D`、`BattleCamera2D`（不含震動）、`CombatDamageCalculator`、`LootDropper`、`BaseEnemyAI` 最小版（單一近戰攻擊，供結算與組長戰驗證）。
+- `Combat/` 與 `Exploration/` 共用：補品使用邏輯放在 `PlayerStats` / `InventoryManager`（Core），探索 `Q` 立即回復、戰鬥 `Q` 經 `HealDuration` 後回復，兩邊呼叫同一個 API。
 - `UI/`：`ExplorationHUDController`（投擲 0~3、補品、HP、F 提示）、`PauseMenuController` 加入「戰鬥撤退」（強制戰反灰）、`DefeatOverlay`。
 - **單元測試（EditMode Tests）**：覆蓋 `CombatDamageCalculator`（含破甲/繞背/淋濕、敵人打玩家與普通格擋取整）與 `WorldStateRegistry` 裝備重算。
 
@@ -94,7 +96,7 @@
 ## Phase 3：敵群 AI、水閥門機制、Boss 戰與完整 UI
 
 ### 交付清單
-- **開工前提**：Boss 階段與招式表（[02](./02_COMBAT_AND_BALANCE.md) §4.3）、遠程敵人歸屬、`SC006` 精英是否汽水系已定案。
+- **開工前提**：Boss 階段與招式表（[02](./02_COMBAT_AND_BALANCE.md) §4.3）、遠程敵人由哪一種敵人使用已定案（遠程機制確定要做；`SC006` 精英已定為非汽水系）。
 - `Combat/`：`EnemyTurnScheduler`（輪流發 Token ＋ `2.5s` 死鎖強制回收）、`BaseEnemyAI` 完整版 / `EliteEnemyAI`（舉盾擋正面蓄力、轉身延遲供繞背、紅光衝刺）、`EnemyProjectile2D`（遠程慢速可彈反）、`BossController`（汽水怪 Boss 階段調度）、`WaterValveMechanism`（`15.0s` CD / `8.0s` 淋濕）、`TelegraphController`（紅光預警）、`BattleCamera2D` 鏡頭震動。
 - `UI/`：`PauseMenuController` 完整版（加入設定入口與退出桌面）、`SettingsMenuController`（音效 Master/BGM/SFX、顯示模式與 15 秒解析度確認、VSync/FPS 上限、PC 低中高畫質、按鍵一覽圖、螢幕震動開關、恢復預設）、`BattleHUDController`（血條、破甲/淋濕狀態、操作提示）、`EndingScreenController`（Boss 勝利結算畫面返回 `Title`）。
 - **Debug 測試面板（僅 `#if UNITY_EDITOR || DEVELOPMENT_BUILD`）**：一鍵跳關、補滿投擲物/補品、無敵開關、顯示敵人破甲/淋濕倒數與攻擊 Token 狀態，供實機平衡調校。
@@ -102,7 +104,7 @@
 ### Phase 3 驗收閘門
 - [ ] **群戰不重疊不罰站**：3 隻混編戰場不同幀重疊出手；打硬直佔權敵人時，超過 `2.5s` Token 自動轉交其他敵人。
 - [ ] **精英怪機制驗證**：正面舉盾擋下蓄力重擊不破甲；利用轉身延遲繞背蓄力重擊成功永久破甲＋暈眩 `1.0s`。
-- [ ] **Boss 與水機制實機驗證**：無法透過雙閥門 100% 永控淋濕（存在乾/濕節奏窗口）；拿滿隱藏房 `+3/+3` 裝備依然需依賴閥門打法才不會過度刮痧；門前補給點有效防止殘血死循環；勝後自動存檔並進結算畫面回 `Title`；讀取通關存檔的行為符合 [01](./01_WORLD_AND_FLOW.md) §2 的定案。
+- [ ] **Boss 與水機制實機驗證**：無法透過雙閥門 100% 永控淋濕（存在乾/濕節奏窗口）；拿滿隱藏房 `+3/+3` 裝備依然需依賴閥門打法才不會過度刮痧；門前補給點有效防止殘血死循環；勝後進結算畫面回 `Title` 且**不寫存檔**；回標題後「繼續遊戲」回到 Boss 戰之前（`Portal_F` 自動存檔），Boss 可再挑戰。
 - [ ] **資源經濟檢算**：以「不拿隱藏房裝備、不撿額外補品」的最差路線實際打通 Boss 一次。
 - [ ] **設定頁面功能驗證**：三組音量、PC 低/中/高畫質切換、FPS 上限限制、螢幕震動開關及解析度 15 秒防黑屏復原皆運作正常並持久化於 `settings.json`。
 
@@ -113,7 +115,7 @@
 ### 交付清單
 - `Dialogue/`：`DialogueModule`（自製分支對話系統，無縫替換 `PlaceholderDialogueService`）。
 - **（選做加分項）**：於 `SettingsMenuController` 補上 Input System 自訂改鍵（Rebinding）與 `SaveBindingOverridesAsJson()` 存檔。
-- **發行前打包整備**：確認 `CompanyName` 已定案（若尚未設定，必須在第一份測試版發出前完成）；移除 Build Settings 中的 `SampleScene` 與 `Battle_Test`；切換後端為 **Windows 64-bit IL2CPP**（確認 `link.xml` / `[Preserve]` 防序列化裁切）；設定應用程式 Icon、版本號並關閉 `Development Build`。
+- **發行前打包整備**：確認 `CompanyName` 已定案（若尚未設定，必須在第一份測試版發出前完成）；發行資料夾附上 Noto Sans TC 的 `OFL.txt`；移除 Build Settings 中的 `SampleScene` 與 `Battle_Test`；切換後端為 **Windows 64-bit IL2CPP**（確認 `link.xml` / `[Preserve]` 防序列化裁切）；設定應用程式 Icon、版本號並關閉 `Development Build`。
 - 完整 3D/2D 音效、打擊回饋與數值微調定版。
 
 ### Phase 4 驗收閘門
@@ -155,27 +157,28 @@
 
 ---
 
-## 附錄 B：待負責人確認事項
+## 附錄 B：負責人確認事項（2026-12-04 回覆）
 
-下列項目已在文件中以「待定」或「待負責人確認」標註。數值類項目可先用暫定值開工，但必須在標註的 Phase 驗收前定案。
+「狀態」欄：**已定案**＝照文件實作；**負責人授權由 Claude 決定**＝已寫入文件，負責人可隨時推翻；**仍待定**＝必須在「最晚定案」前決定。
 
-| # | 項目 | 目前寫法 | 最晚定案 | 文件位置 |
-|---|---|---|---|---|
-| 1 | 讀取通關存檔的行為 | 回到 `SC007`，Boss 已擊敗，可自由探索 | Phase 3 | [01](./01_WORLD_AND_FLOW.md) §2 |
-| 2 | `SC007` 是否另設 Boss 專用戰場 | 暫用 `Battle_Factory` | Phase 3 | [01](./01_WORLD_AND_FLOW.md) §2 |
-| 3 | 投擲物補充規則 | 待定 | Phase 2 | [01](./01_WORLD_AND_FLOW.md) §4.1 |
-| 4 | 探索中可否喝補品 | 待定 | Phase 2 | [01](./01_WORLD_AND_FLOW.md) §4.1 |
-| 5 | 補給點是否同時補滿補品／投擲物 | 待定 | Phase 2 | [01](./01_WORLD_AND_FLOW.md) §4.1 |
-| 6 | 投擲瞄準的取消方式 | 待定 | Phase 2 | [01](./01_WORLD_AND_FLOW.md) §4 |
-| 7 | 3D 敵人外觀形式（3D Model 或 2D 立繪） | 待定 | Phase 2 | [01](./01_WORLD_AND_FLOW.md) §5.1、[04](./04_ART_AND_ASSET_NAMING.md) |
-| 8 | 受擊反應總則 | 已寫建議版 | Phase 2 | [02](./02_COMBAT_AND_BALANCE.md) §2.4 |
-| 9 | 普通格擋的計算順序與取整 | 先扣護甲再乘倍率、四捨五入至少 1 | Phase 2 | [02](./02_COMBAT_AND_BALANCE.md) §4.1 |
-| 10 | 反叛幫組長數值與階級 | 待定 | Phase 2 | [02](./02_COMBAT_AND_BALANCE.md) §4.3 |
-| 11 | 資源經濟（補品初始／上限／來源／總數） | 待定 | Phase 2 | [02](./02_COMBAT_AND_BALANCE.md) §4.4 |
-| 12 | 戰鬥與探索手感參數（連段、各段秒數、蓄滿時間、未蓄滿放開等） | 待定 | Phase 2 | [02](./02_COMBAT_AND_BALANCE.md) §6.1 |
-| 13 | Boss 階段與招式表 | 待定 | Phase 3 | [02](./02_COMBAT_AND_BALANCE.md) §4.3 |
-| 14 | 遠程敵人歸屬、`SC006` 精英是否汽水系 | 待定 | Phase 3 | [02](./02_COMBAT_AND_BALANCE.md) §4.3 |
-| 15 | 視窗失焦時自動暫停 | 已寫為 `Exploration` / `Combat` 自動進 `Paused` | Phase 1 | [00](./00_ARCHITECTURE.md) §5.1 |
-| 16 | 手動存檔讀回原位置與朝向 | 已寫入 `SaveData` | Phase 1 | [00](./00_ARCHITECTURE.md) §6.1.1 |
-| 17 | 中文字型選定與授權 | 待定 | Phase 1 | [03](./03_ROADMAP_AND_GATES.md) Phase 1 |
-| 18 | `CompanyName` | 延後 | 第一份測試版發出前 | [00](./00_ARCHITECTURE.md) §9 |
+| # | 項目 | 決定 | 狀態 | 最晚定案 | 文件位置 |
+|---|---|---|---|---|---|
+| 1 | 讀取通關存檔的行為 | 擊敗 Boss 不寫存檔；回標題後讀檔回到觸發 Boss 戰之前 | 已定案 | — | [00](./00_ARCHITECTURE.md) §6.1、[01](./01_WORLD_AND_FLOW.md) §2 |
+| 2 | `SC007` Boss 專用戰場 | 新增 `Battle_Boss` | 已定案 | — | [01](./01_WORLD_AND_FLOW.md) §2、Phase 0 |
+| 3 | 投擲物補充規則 | `SC002`／`SC005`／`SC006` 廢品堆與補給點可重複補滿至 3 | 負責人授權由 Claude 決定 | — | [01](./01_WORLD_AND_FLOW.md) §4.1 |
+| 4 | 探索中可否喝補品 | 可以，`Q` 立即回復 | 已定案 | — | [01](./01_WORLD_AND_FLOW.md) §4 |
+| 5 | 補給點補滿補品／投擲物 | 同時補滿 HP、補品、投擲物 | 已定案 | — | [01](./01_WORLD_AND_FLOW.md) §4.1 |
+| 6 | 投擲瞄準的取消方式 | `RMB` 取消；開暫停／對話／傳送自動取消 | 負責人授權由 Claude 決定 | — | [01](./01_WORLD_AND_FLOW.md) §4 |
+| 7 | 3D 敵人外觀形式 | — | **仍待定**（Phase 2 先用佔位方塊） | Phase 2 驗收前 | [01](./01_WORLD_AND_FLOW.md) §5.1、[04](./04_ART_AND_ASSET_NAMING.md) |
+| 8 | 受擊反應總則 | 照 §2.4 | 負責人授權由 Claude 決定 | — | [02](./02_COMBAT_AND_BALANCE.md) §2.4 |
+| 9 | 普通格擋計算 | 先扣護甲再乘倍率、四捨五入、至少 1 | 負責人授權由 Claude 決定 | — | [02](./02_COMBAT_AND_BALANCE.md) §4.1 |
+| 10 | 反叛幫組長 | HP 100／Atk 14／Def 8，比照精英規則 | 負責人授權由 Claude 決定（起始值） | — | [02](./02_COMBAT_AND_BALANCE.md) §4.3 |
+| 11 | 資源經濟 | 開局補品 2、上限 3、編隊勝利固定掉 1、補給點補滿 | 負責人授權由 Claude 決定（起始值） | — | [02](./02_COMBAT_AND_BALANCE.md) §4.4 |
+| 12 | 手感參數 | 見 §6.1 起始值；未蓄滿放開＝取消蓄力不出招 | 負責人授權由 Claude 決定（起始值） | — | [02](./02_COMBAT_AND_BALANCE.md) §6.1 |
+| 13 | Boss 階段與招式表 | — | **仍待定** | Phase 3 開工前 | [02](./02_COMBAT_AND_BALANCE.md) §4.3 |
+| 14 | `SC006` 精英是否汽水系 | 否 | 已定案 | — | [02](./02_COMBAT_AND_BALANCE.md) §4.3 |
+| 14a | 遠程敵人 | **要做**，保留遠程慢速投射物與完美格擋反彈；由哪一種敵人、在哪些場景使用仍待定 | 部分定案 | Phase 3 開工前 | [02](./02_COMBAT_AND_BALANCE.md) §3、§4.3 |
+| 15 | 視窗失焦自動暫停 | `Exploration`／`Combat` 自動進 `Paused` | 已定案 | — | [00](./00_ARCHITECTURE.md) §5.1 |
+| 16 | 手動存檔讀回原位置與朝向 | 照 `SaveData` 欄位 | 已定案 | — | [00](./00_ARCHITECTURE.md) §6.1.1 |
+| 17 | 中文字型 | Noto Sans TC（SIL OFL 1.1） | 負責人授權由 Claude 決定 | — | [00](./00_ARCHITECTURE.md) §1 |
+| 18 | `CompanyName` | 延後 | **仍待定** | 第一份測試版發出前 | [00](./00_ARCHITECTURE.md) §9 |
