@@ -83,14 +83,25 @@ namespace EdenFall.Combat
             BattleArena arena = BattleArena.FindIn(SceneManager.GetSceneByName(context.BattleSceneName));
             if (arena == null)
             {
-                Debug.LogError($"[BattleTransitionManager] 戰場 {context.BattleSceneName} 沒有 BattleArena，無法生成戰鬥單位。");
+                Debug.LogError($"[BattleTransitionManager] 戰場 {context.BattleSceneName} 沒有 BattleArena，無法生成戰鬥單位；改以撤退結束戰鬥。");
+                ScheduleFailsafeExit();
                 return;
             }
 
             SpawnPlayer(arena, context);
             SpawnEnemies(arena, ResolveEnemies(context), context.EncounterType == EncounterType.PlayerFirstStrike);
             if (arena.BattleCamera != null && _player != null) arena.BattleCamera.SetTarget(_player.transform);
+
+            // 玩家或敵人生成失敗時戰鬥永遠無法結算（強制戰無法撤退），改以撤退結束，避免卡死。
+            if (_player == null || _enemies.Count == 0)
+            {
+                Debug.LogError($"[BattleTransitionManager] 戰場 {context.BattleSceneName} 生成失敗（玩家 {(_player != null ? "有" : "無")}、敵人 {_enemies.Count} 隻）；改以撤退結束戰鬥。");
+                ScheduleFailsafeExit();
+            }
         }
+
+        // 錯誤保底：以撤退結算（不發掉落、不設勝利旗標）；Update 會等狀態進入 Combat 後才執行。
+        private void ScheduleFailsafeExit() => Schedule(BattleOutcome.Retreat, 0f);
 
         private void HandleBattleEnded(BattleOutcome outcome, BattleContext context) => Clear();
 
