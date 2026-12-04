@@ -39,7 +39,8 @@ Assets/
     ├── Characters/
     │   ├── Player3D/          # 主角 3D 模型、貼圖、探索動畫
     │   ├── Player2D/          # 主角 2D 戰鬥 Sprite 與幀動畫
-    │   └── Enemies2D/         # 小怪、精英、Boss 2D 戰鬥 Sprite 與動畫
+    │   ├── Enemies3D/         # 探索地圖上的 3D 敵人外觀（3D Model 或 Billboard 立繪，形式待定）
+    │   └── Enemies2D/         # 小怪、精英、組長、Boss 2D 戰鬥 Sprite 與動畫
     ├── NPCs/
     │   ├── MapSprites/        # 地圖內站立用 2D 立繪（Billboard 用）
     │   └── Portraits/         # 對話框 UI 專用半身立繪（含不同表情）
@@ -51,12 +52,32 @@ Assets/
     │   ├── SC004_Checkpoint/
     │   ├── SC005_Wasteland/
     │   ├── SC006_SodaFactory/
+    │   ├── SC007_BossChamber/
     │   └── BattleBackgrounds/ # 2D 戰鬥場景背景圖層
     ├── UI/                    # 按鈕、血條、圖示、標題底圖
+    ├── Fonts/                 # 中文字型原檔與 TMP 字型資產（需確認可隨遊戲發布的授權）
     ├── VFX/                   # 特效貼圖、粒子材質
     └── Audio/
         ├── BGM/               # 背景音樂
         └── SFX/               # 音效（打擊、格擋、水閥門、UI）
+```
+
+### 3.1 非美術資產的資料夾（程式端負責）
+
+```text
+Assets/
+├── Scenes/                    # Bootstrap、Title、SC001～SC007、Battle_*
+├── Scripts/                   # Core / Exploration / Combat / Dialogue / UI（各自 .asmdef）
+├── Tests/EditMode/            # EdenFall.Tests.EditMode
+├── Prefabs/
+│   ├── Core/                  # Bootstrap 常駐物件、常駐 UI Canvas
+│   ├── Exploration/           # Portal、SpawnPoint、ExplorationEnemy、PickupItem、NPC
+│   └── Combat/                # 2D 玩家、2D 敵人、水閥門、投射物
+├── Data/                      # ScriptableObject 資產
+│   ├── Enemies/               # EnemyData_<名稱>.asset
+│   ├── Encounters/            # Encounter_<場景>_<編號>.asset（BattleEncounterProfile）
+│   └── Dialogue/              # Dlg_<場景>_<NPC>_<編號>.asset（DialogueData）
+└── Settings/                  # URP Asset、Renderer Data、AudioMixer
 ```
 
 ---
@@ -73,6 +94,8 @@ Assets/
 | **2.5D 場景圖層物件** | `Art/Environments/SC00X_.../` | `Env_SC002_BG_Sky.png`<br/>`Env_SC002_Mid_Shelf_01.png`<br/>`Env_SC002_FG_Pillar_01.png` | 建議加上 `BG`（遠景）、`Mid`（中景）、`FG`（前景）方便圖層堆疊 |
 | **共通互動物件** | `Art/Environments/Common/` | `Prop_Portal_Gate.png`<br/>`Prop_SupplyPoint.png`<br/>`Prop_Throwable_Can.png` | 傳送門、補給點、可投擲道具 |
 | **主角 3D 模型** | `Art/Characters/Player3D/` | `Char_Player_3D.fbx` | 探索用 3D 角色模型與材質 |
-| **2D 戰鬥角色圖** | `Art/Characters/Enemies2D/` | `Cbt_SodaBoss_Idle.png`<br/>`Cbt_Elite_Shield.png` | 2D 戰鬥專用 Sprite / Sprite Sheet |
+| **2D 戰鬥角色圖** | `Art/Characters/Enemies2D/`<br/>`Art/Characters/Player2D/` | `Cbt_SodaBoss_Idle.png`<br/>`Cbt_Elite_Shield.png`<br/>`Cbt_Player_Attack_01.png` | 2D 戰鬥專用 Sprite / Sprite Sheet |
+| **3D 探索敵人** | `Art/Characters/Enemies3D/` | `Map_Enemy_SC005_Patrol.fbx`（或 `.png`） | 探索地圖上的敵人外觀，形式待定 |
+| **字型** | `Art/Fonts/` | `Font_Main_Regular.ttf`<br/>`Font_Main_SDF.asset` | 原始字型與 TMP 字型資產 |
 | **UI 介面圖** | `Art/UI/` | `UI_Btn_Primary.png`<br/>`UI_Icon_WetDebuff.png` | 按鈕、狀態圖示、血條框 |
 | **音效與音樂** | `Art/Audio/BGM/` 或 `SFX/` | `BGM_Factory.ogg`<br/>`SFX_Parry_Perfect.wav` | BGM 與各類事件音效 |

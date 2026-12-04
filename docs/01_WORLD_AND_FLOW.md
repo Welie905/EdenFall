@@ -18,7 +18,7 @@ flowchart TD
 
     Explore -->|按 F 互動 NPC| Dlg["對話中 (Dialogue / 鎖探索與ESC)"]
     Dlg -->|對話結束| Explore
-    Dlg -->|觸發強制劇情戰| PreSnap["建立 PreBattleSnapshot 與 BattleContext"]
+    Dlg -->|DialogueResult 由 ScriptedEncounter 判定強制戰| PreSnap["建立 PreBattleSnapshot 與 BattleContext"]
 
     Explore -->|踩 Portal 傳送| PortalFlow["7 步傳送時序 (Portal_D/E/F 正向自動存檔)"]
     PortalFlow --> Explore
@@ -26,6 +26,7 @@ flowchart TD
     Explore -->|ESC 暫停| PauseExp["探索暫停選單 (存檔/讀檔/設定/回標題/退出)"]
     PauseExp -->|繼續| Explore
     PauseExp -->|回標題| Boot
+    PauseExp -->|讀檔| LoadSlot
 
     Explore -->|投擲命中 / 正面接觸 / 背襲撞擊| PreSnap
     PreSnap --> Freeze["ExplorationFreezer 凍結 3D + 切 Combat"]
@@ -33,7 +34,8 @@ flowchart TD
 
     Combat -->|ESC 暫停| PauseCbt["戰鬥暫停 (撤退[強制戰反灰]/讀檔/設定/回標題/退出)"]
     PauseCbt -->|繼續| Combat
-    PauseCbt -->|回標題| Boot
+    PauseCbt -->|回標題 (先強制中止並卸載戰場)| Boot
+    PauseCbt -->|讀檔 (先強制中止並卸載戰場)| LoadSlot
     PauseCbt -->|選擇撤退| Retreat["撤退結算: 保留損耗HP與補品, 3D組復活+3秒無敵"]
     Retreat --> Explore
 
@@ -128,13 +130,28 @@ flowchart TD
 | 順序 | 場景正式名稱 | 區域定位與關鍵內容 | 連接傳送門 | 對應戰鬥場景 |
 |---|---|---|---|---|
 | 0 | `Title` | 標題畫面（開始新遊戲 / 繼續遊戲 / 指定讀檔 / 系統設定 / 退出） | — | — |
-| 1 | `SC001_Home` | 主角家（起點；開局背包預設持有【簽證申請表】） | ↕ `Portal_A` | — |
-| 2 | `SC002_AntiqueYard` | 古董店廢品區（中心樞紐；投擲物拾取教學，上限 3） | ↕ `Portal_A` / `Portal_B` / `Portal_C` | — |
+| 1 | `SC001_Home` | 主角家（起點；開局背包預設持有【簽證申請表】，投擲物 `0`） | ↕ `Portal_A` | — |
+| 2 | `SC002_AntiqueYard` | 古董店廢品區（中心樞紐；投擲物拾取教學，持有上限 3；投擲物補充點規則見 §4.1） | ↕ `Portal_A` / `Portal_B` / `Portal_C` | — |
 | 3 | `SC003_Guild` | 公會（與葵妮對話繳交【簽證申請表】，領取【出境簽證】後折返） | ↕ `Portal_B` | — |
 | 4 | `SC004_Checkpoint` | 安檢／反叛幫出境口（**門前設免費補給點**；交出【出境簽證】觸發對話後被反叛幫組長攔下強制單挑，不可撤退；戰勝後寫入 `RebelLeaderDefeated`，簽證生效開門放行，回頭不再觸發） | ↕ `Portal_C` / `Portal_D`（正向抵達自動存檔） | `Battle_Edge` |
 | 5 | `SC005_Wasteland` | 外界荒野／廢墟區（3D 跳躍地形＋隱藏房兩件裝備：攻擊 `+3`、護甲 `+3`；小怪巡邏編隊） | ↕ `Portal_D` / `Portal_E`（正向抵達自動存檔） | `Battle_Wild` |
 | 6 | `SC006_SodaFactory` | 汽水工廠內部（汽水系敵群＋精英；解鎖環境水閥門機制；末尾含 Boss 門前免費補給點） | ↕ `Portal_E` / `Portal_F`（正向抵達自動存檔） | `Battle_Factory` |
-| 7 | `SC007_BossChamber` | 工廠深處（Demo 最終戰：汽水怪 Boss，不可撤退；戰勝後寫入 `SodaBossDefeated`、自動存檔並進入通關結算 UI） | ↕ `Portal_F` | `Battle_Factory` |
+| 7 | `SC007_BossChamber` | 工廠深處（Demo 最終戰：汽水怪 Boss，不可撤退；戰勝後寫入 `SodaBossDefeated`、自動存檔並進入通關結算 UI） | ↕ `Portal_F` | `Battle_Factory`（是否另設 Boss 專用戰場待定） |
+
+> **通關後讀檔**：Boss 勝利後的自動存檔位於 `SC007_BossChamber`。讀取該存檔時回到 `SC007`，Boss 已擊敗、房內不再觸發戰鬥，玩家可自由回頭探索（**待負責人確認**；替代方案為讀取通關存檔直接顯示結算畫面）。
+
+### 2.1 劇情觸發與資料責任對照
+
+| 劇情節點 | 觸發方式 | 資料變化（唯一歸屬） | 負責腳本 |
+|---|---|---|---|
+| `SC003` 繳交申請表 | 與葵妮對話 | `InventoryManager`：移除【簽證申請表】、加入【出境簽證】 | 對話實作依 `DialogueData` 指令執行 |
+| `SC004` 交出出境簽證 | 與守衛對話 | `InventoryManager`：移除【出境簽證】；對話結果代碼觸發組長戰 | `ScriptedEncounter`（`IsForced = true`） |
+| `SC004` 組長戰勝利 | 戰鬥勝利 | `StoryFlags`：`RebelLeaderDefeated` | `EncounterCoordinator` 依 `BattleContext` 指定旗標寫入 |
+| `SC004` 出境門開啟 | 旗標成立 | — | `FlagGatedObject` |
+| `SC005` 隱藏房裝備 | 拾取 | `WorldStateRegistry`：兩件裝備的 `PersistentId` | `PickupItem` |
+| `SC007` Boss 勝利 | 戰鬥勝利 | `StoryFlags`：`SodaBossDefeated` | `EncounterCoordinator`；之後由 `SceneFlowController` 執行結算流程 |
+
+> 組長戰戰敗或中途關閉遊戲時，【出境簽證】已交出但旗標未成立：守衛對話需能在「已交證、未戰勝」狀態直接重新觸發組長戰（`ScriptedEncounter` 以 `InventoryManager` 不含【出境簽證】且 `RebelLeaderDefeated = false` 為條件）。
 
 > [!TIP]
 > **防死循環強制設計**：凡屬「不可撤退」之強制戰鬥（`SC004_Checkpoint` 組長戰、`SC007_BossChamber` Boss 戰），入口安全區前一律配置免費**自動回復滿血／補給點**，確保玩家不會因殘血、零補品進入強制戰而陷入「戰敗還原→再打→再敗」的軟鎖死局。
@@ -149,7 +166,7 @@ flowchart TD
 3. **設為啟用場景**：呼叫 `SceneManager.SetActiveScene` 指向新探索場景。
 4. **物理對齊**：暫停 3D 玩家剛體速度並對齊目標 `SpawnPoint` 的位置與朝向。
 5. **鏡頭瞬移與邊界綁定**：呼叫 Cinemachine 3 `OnTargetObjectWarped` 瞬移防阻尼飛行，並由 `ExplorationCameraRig` 綁定新場景的 `CameraBounds`（若有）。
-6. **條件自動存檔**：若本次為**正向抵達** `Portal_D`、`Portal_E` 或 `Portal_F`，立即透過 `SaveSystem` 寫入自動存檔（記錄新場景名與目標 `SpawnPoint ID`）。
+6. **條件自動存檔**：若本次為**正向抵達** `Portal_D`、`Portal_E` 或 `Portal_F`，立即透過 `SaveSystem` 寫入自動存檔（記錄新場景名與目標 `SpawnPoint ID`）。「正向」由出發端 `Portal` 的 `[SerializeField] AutosaveOnArrival` 勾選決定（只勾在往前推進方向的那一側），不在程式中寫死門名。
 7. **恢復控制**：`GameStateManager` 切換回 `Exploration`（解除輸入鎖定）。
 
 ### 3.2 `SpawnPoint` 防重複傳送與防讀檔吸回規範
@@ -163,8 +180,15 @@ flowchart TD
   - `WASD`：8 向 3D 移動
   - `Space`：3D 跳躍
   - `F`：互動（NPC 對話、開啟門/機關、補給點回復）與拾取道具/裝備
-  - `LMB`：進入／執行投擲瞄準並擲出投擲物（背包上限 `3`，**投出瞬間即扣除數量**）
+  - `LMB`：**按住進入投擲瞄準、放開擲出**（背包上限 `3`，**投出瞬間即扣除數量**；持有 `0` 時不進入瞄準；瞄準中取消方式待定）
+  - `Point`（滑鼠位置）：投擲瞄準落點
   - `ESC`：開啟探索暫停選單
+- **UI Action Map**：`Navigate`、`Submit`（`Enter` / `Space`）、`Click`（`LMB`）、`Point`、`Cancel`（`ESC`：關閉子面板／從 `Paused` 恢復）、`DialogueAdvance`（`Space` / `Enter` / `LMB`）。
+
+### 4.1 探索資源規則（待負責人定案）
+- **投擲物補充**：`SC002` 教學拾取點為一次性（`PersistentId`）還是可重複補充點，**待定**；若投擲物用盡後無法補充，`SC005`／`SC006` 需另設補充點。
+- **探索中可否飲用補品**：**待定**（目前 Exploration Map 無補品鍵；若允許，需新增按鍵並同步更新按鍵一覽圖）。
+- **補給點效果**：`SC004`、`SC006` 門前補給點回滿 HP；是否同時補滿補品與投擲物**待定**。
 - **ExplorationHUDController 必備元素**：
   - 玩家當前 HP 條與剩餘補品數量
   - 投擲物即時數量顯示（`0 / 3`）
@@ -176,7 +200,9 @@ flowchart TD
 ## 5. 遇敵傳遞 (`BattleContext`) 與戰後結算規格
 
 ### 5.1 3D↔2D 編隊映射與開戰型態
-- **編隊映射**：**1 個 3D 敵人實體代表 1 組編隊**；進入 2D 戰場後，依該敵人配置的 `BattleEncounterProfile` 展開 `1～3` 隻敵人（載入 `BattleContext` 陣列）。
+- **編隊映射**：**1 個 3D 敵人實體（`ExplorationEnemy`）代表 1 組編隊**；進入 2D 戰場後，依該敵人配置的 `BattleEncounterProfile`（Core `ScriptableObject`）展開 `1～3` 隻敵人（載入 `BattleContext` 陣列）。
+- **3D 敵人外觀形式**（3D Model 或 2D Billboard 立繪）**待負責人與美術確定**；程式端兩者皆走 Root–Visuals 分離，不影響邏輯。
+- **3D 敵人行為**：巡邏 → 發現玩家（偵測距離／視角待定）→ 追擊 → 距離足夠近時進入追擊衝刺態；只在 `Exploration` 狀態運作，戰鬥中由 `ExplorationFreezer` 凍結。
 - **三種開戰型態（可程式化判定條件）**：
   1. **投擲命中開戰**：`ThrowableProjectile` 命中 3D 敵人實體 → 開戰後該組編隊 **第 1 隻敵人** 附帶【先制暈眩 `3.0s`】。
   2. **正面接觸開戰**：玩家正面朝向 3D 敵人碰撞且敵人未處於衝刺突襲狀態 → 正常開戰（雙方無減益）。
@@ -187,7 +213,8 @@ flowchart TD
 - **內容（純記憶體，不落盤）**：
   - 3D 玩家當下位置、朝向、戰前 HP、戰前補品數量、戰前投擲物數量。
   - 觸發戰鬥之 3D 敵人 `PersistentId` 與戰前位置。
-- **`BattleContext`**：開戰型態、是否不可撤退（強制戰為 `true`）、敵群 `EnemyData[]`（上限 3）、關聯 3D `PersistentId`、目標 2D 戰鬥場景名。
+- **`BattleContext`**：開戰型態、是否不可撤退（`IsForced`，強制戰為 `true`）、是否最終戰（`IsFinalBattle`）、勝利後寫入的 `StoryFlags` 鍵（可空）、敵群 `EnemyData[]`（上限 3）、關聯 3D `PersistentId`（劇情戰可空）、目標 2D 戰鬥場景名、敗北還原安全點（強制戰必填，指向 Trigger 外的 `SpawnPoint`）。
+- **持有者**：`BattleContext` 與 `PreBattleSnapshot` 在戰鬥期間由 Core 的 `BattleSession` 持有，戰鬥結算完成後清空。
 - **中途強退處理**：戰鬥期間禁止存檔；若中途關閉遊戲，重啟讀取最近一次有效存檔（手動或自動較新者）。
 
 ### 5.3 戰後三種結算邏輯（透過 `BattleEvents` 驅動 `EncounterCoordinator`）
@@ -209,7 +236,8 @@ flowchart TD
   - 地圖 NPC 在正式立繪匯入前，以掛載 `BillboardToCamera` 之佔位 `Plane / Quad`（或測試 Sprite）實機測試視角跟隨與 `F` 鍵互動。
   - `IDialogueService` 與 `PlaceholderDialogueService` 內建 `SpeakerData`（含 `Sprite portrait` 欄位與內建佔位底圖 fallback），確保正式美術進場前即可於實機驗證對話立繪的顯示、隱藏與切換。
 - **分期實作**：
-  - **Phase 1**：建立 `StoryFlags`，包含核心布林旗標與關鍵道具狀態（`HasVisaApplication`、`HasExitVisa`、`RebelLeaderDefeated`、`SodaBossDefeated`、`GearAtkCollected`、`GearDefCollected`），納入 `SaveData`。
-  - **Phase 2**：建立 `IDialogueService`（`StartDialogue`、`IsRunning`、`OnDialogueStarted`、`OnDialogueEnded`）與 `PlaceholderDialogueService`（簡易對話框＋佔位立繪槽，滿足 `SC003_Guild` 繳表取證與 `SC004_Checkpoint` 交表觸發單挑）。
+  - **Phase 1**：建立 `StoryFlags`（僅劇情事實：`RebelLeaderDefeated`、`SodaBossDefeated`），納入 `SaveData`。關鍵道具【簽證申請表】【出境簽證】由 `InventoryManager` 管理；隱藏房裝備拾取由 `WorldStateRegistry` 管理（歸屬規則見 [00](./00_ARCHITECTURE.md) §6.2）。
+  - **Phase 2**：於 `Core/` 建立 `IDialogueService`（`StartDialogue(DialogueData)`、`IsRunning`、`OnDialogueStarted`、`OnDialogueEnded(DialogueResult)`）與 `DialogueData` / `DialogueResult` 資料格式；於 `Dialogue/` 建立 `PlaceholderDialogueService`（簡易對話框＋佔位立繪槽，滿足 `SC003_Guild` 繳表取證與 `SC004_Checkpoint` 交證觸發單挑）。
   - **Phase 4**：替換為完整自製分支對話模組 `DialogueModule`（實作 `IDialogueService`）。
-- **運行規範**：外部系統僅依賴 `IDialogueService`；對話啟動時 `GameStateManager` 切至 `Dialogue`（Action Map 切 `UI`，鎖定探索移動與 ESC 暫停），結束時依對話結果切回 `Exploration` 或觸發強制戰鬥。
+- **運行規範**：外部系統僅依賴 `IDialogueService`；對話啟動時 `GameStateManager` 切至 `Dialogue`（Action Map 切 `UI`，鎖定探索移動與 ESC 暫停），結束時切回 `Exploration` 並發布 `OnDialogueEnded(DialogueResult)`；是否觸發強制戰由訂閱端 `ScriptedEncounter` 決定，對話模組本身不發起戰鬥。
+- **對話內容資料**：台詞與資料指令寫在 `DialogueData`（`ScriptableObject`，存放於 `Assets/Data/Dialogue/`）；Phase 4 的分支結構以擴充欄位加入，不改既有欄位意義，確保 Phase 2 寫好的內容資料可沿用。

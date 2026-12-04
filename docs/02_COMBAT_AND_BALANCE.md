@@ -71,6 +71,7 @@ stateDiagram-v2
 
     IdleMove --> Dodging: Shift 閃避 (CD 1.0s)
     Airborne --> Dodging: Shift 空中閃避
+    Dodging --> Airborne: 閃避結束時仍在空中
     Blocking --> Dodging: Shift 取消
     AttackStartup --> Dodging: Shift 取消
     AttackRecovery --> Dodging: Shift 取消
@@ -85,6 +86,21 @@ stateDiagram-v2
     Hitstun --> IdleMove: 硬直結束
     Hitstun --> Dead: HP <= 0
 ```
+
+> 圖中只畫主要路徑；受擊與死亡的完整規則以 §2.4 為準（任何狀態下 HP ≤ 0 皆立即進入 `Dead`）。
+
+### 2.4 受擊反應總則（所有狀態適用，**待負責人確認**）
+
+| 玩家當前狀態 | 被一般攻擊命中 | 被紅光攻擊命中 |
+|---|---|---|
+| `Dodging`（無敵幀內） | 無效（穿身） | 無效 |
+| `Blocking`（完美窗口 `0.20s` 內） | 0 傷害、進 `ParryCounter` | 不可格擋，照常受擊 → `Hitstun` |
+| `Blocking`（普通格擋） | 承受減傷後傷害，維持 `Blocking`（格擋硬直秒數待定） | 不可格擋，照常受擊 → `Hitstun` |
+| `Airborne` / 空中普攻 | 受擊 → `Hitstun`（擊落後落地） | 同左 |
+| 其他所有狀態（含攻擊前搖／判定／後搖、`Charging`、`Healing`） | 受擊 → `Hitstun`；`Healing` 被打斷不扣道具 | 同左 |
+| 任何狀態 | HP ≤ 0 → `Dead` | HP ≤ 0 → `Dead` |
+
+- 玩家目前沒有任何會進入 `Stunned` 的來源；`Stunned` 保留給日後擴充，矩陣中不可移除。
 
 ---
 
@@ -108,6 +124,11 @@ stateDiagram-v2
 ### 4.1 統一計算公式
 - **一般普攻傷害**：`Damage = Max(1, Atk - EffectiveDef)`
 - **蓄力重擊傷害**：`HeavyDamage = Max(1, Atk - EffectiveDef) × 2.0`（先扣除有效護甲，再乘 `2.0` 倍率）
+- **敵人攻擊玩家**：使用同一條公式，`Damage = Max(1, 敵Atk - 玩家Def)`；玩家 `Def` 含裝備加成。
+  - 普通格擋：`Max(1, 敵Atk - 玩家Def) × NormalBlockDamageMultiplier`，結果**四捨五入取整且至少 `1`**（先扣護甲，再乘格擋倍率）。
+  - 完美格擋：`0`。
+  - 檢算：普通小怪打初始玩家 `9`、滿裝 `6`；精英 `15` / `12`；Boss `19` / `16`。
+- **所有傷害結果一律取整數**；公式實作在純 C# 的 `CombatDamageCalculator`，由 EditMode 測試覆蓋上述所有檢算值。
 
 ### 4.2 破甲與繞背定位（修正機制重疊）
 各階級敵人有不同的破甲與暈眩對應規則，確保「繞背」具備不可替代性：
@@ -126,11 +147,28 @@ stateDiagram-v2
 | **隱藏房裝備加成** | — | **`+3`** | **`+3`** | 兩件獨立拾取（`SC005_Wasteland`），依 `WorldState` 重算；滿裝 `Atk 18 / Def 6` |
 | **普通小怪** | `45` | `12` | `2` | 初始玩家每刀 `13` 傷（4 刀擊殺）；拿攻擊裝後每刀 `16` 傷（3 刀擊殺） |
 | **精英怪** | `120` | `18` | `10` | 初始玩家正面未破甲 `5` 傷、破甲後 `15` 傷；滿裝正面 `8` 傷、破甲後 `18` 傷 |
+| **反叛幫組長**（`SC004` 強制戰） | 待定 | 待定 | 待定 | 階級（比照精英或獨立規則）待定；須在無裝備、初始補品下可通過 |
 | **汽水怪 Boss** | `300` | `22` | `12` | 未淋濕 `EffectiveDef = 12`；淋濕後 `EffectiveDef = 6`（檢算見下） |
+
+> 汽水系標記：`SC006` 的汽水系小怪與 Boss 為汽水系；`SC006` 精英是否為汽水系（受淋濕影響）**待定**。遠程慢速投射物由哪一種敵人使用**待定**。
 
 * **Boss 戰節奏平衡檢算（修正無腦硬砍與永控問題）**：
   * **無隱藏房裝備（`Atk 15`）**：未淋濕每刀 `3` 傷（100 刀，明顯刮痧逼迫使用閥門）；淋濕後每刀 `9` 傷（蓄力 `18` 傷），約 4～5 輪淋濕窗口可擊敗。
   * **取得隱藏房攻擊裝（`Atk 18`）**：未淋濕每刀 `6` 傷（仍需 50 刀，無法無視水機制硬劈）；淋濕後每刀 `12` 傷（蓄力 `24` 傷），約 3 輪淋濕窗口即可明確感受裝備優勢。
+* **Boss 階段與招式表**：階段數、轉階段 HP 門檻、各階段招式（含哪些為紅光攻擊）與各招式 Atk 倍率**待定**，Phase 3 開工前補齊。
+
+### 4.4 資源經濟（**全部待定**，Phase 2 開工前定案）
+
+敵人擊敗後永久消失（不可刷怪），以下數字決定遊戲能否通關，必須一起設計：
+
+| 項目 | 值 | 備註 |
+|---|---|---|
+| 開局補品數 | 待定 | |
+| 補品持有上限 | 待定 | |
+| 補品來源與數量 | 待定 | 掉落表（`BattleEncounterProfile`）、場景拾取點 |
+| 開局投擲物數 | `0` | 上限 `3`，`SC002` 拾取 |
+| 投擲物補充規則 | 待定 | 見 [01](./01_WORLD_AND_FLOW.md) §4.1 |
+| 全遊戲可取得補品總數 | 待定 | 用於檢算「最差情況下能否打過 Boss」 |
 
 ---
 
@@ -168,3 +206,25 @@ stateDiagram-v2
 | `EliteBreakStunDuration` | `1.0s` | `EnemyData` | 精英怪破甲暈眩秒數（一般的一半） |
 | `PreemptiveStunDuration` | `3.0s` | `EnemyData` | 3D 投擲命中先制開戰暈眩秒數 |
 | `PostBattleInvincibleDuration` | `3.0s` | `EncounterCoordinator` | 撤退或敗北還原後 3D 無敵保護秒數 |
+
+### 6.1 待定參數（Phase 2 開工前定案）
+
+因禁止以 Animation Event 驅動邏輯，下列時間必須以數值寫在 `[SerializeField]` 或 SO 中，由狀態機計時開關判定框；先以「待定」佔位，實作時暫用可調預設值並標註 `// TODO: 待定數值`。
+
+| 參數名稱 | 預設值 | 歸屬腳本 / SO | 備註 |
+|---|---|---|---|
+| `LightComboCount` | 待定 | `CombatStateMachine` | 地面普攻連段段數 |
+| `LightAttackStartup` / `Active` / `Recovery` | 待定 | `CombatStateMachine` | 每段普攻的前搖／判定／後搖秒數 |
+| `AirAttackStartup` / `Active` / `Recovery` | 待定 | `CombatStateMachine` | 空中普攻 |
+| `ChargeFullTime` | 待定 | `CombatStateMachine` | 從轉入蓄力到蓄滿的秒數；**未蓄滿即放開的處理待定** |
+| `HeavyAttackStartup` / `Active` / `Recovery` | 待定 | `CombatStateMachine` | 蓄力重擊 |
+| `HealDuration` | 待定 | `CombatStateMachine` | 飲用補品時間 |
+| `PotionHealAmount` | `40` | `CombatStateMachine` | 已定 |
+| `ParryCounterWindow` | 待定 | `CombatStateMachine` | 完美格擋後可反擊的時間 |
+| `BlockStunDuration` | 待定 | `CombatStateMachine` | 普通格擋受擊硬直 |
+| `HitstunDuration` | 待定 | `CombatStateMachine` | 玩家受擊硬直 |
+| `OpeningStaggerDuration` | 待定 | `CombatStateMachine` | 敵先碰到玩家時的開場硬直 |
+| `MoveSpeed2D` / `JumpHeight2D` | 待定 | `Player2DMotor` | 2D 移動速度與跳躍高度 |
+| `MoveSpeed3D` / `JumpHeight3D` | 待定 | `ExplorationController` | 3D 移動速度與跳躍高度 |
+| `KnockbackDistance` | 待定 | `CombatStateMachine` / `EnemyData` | 受擊／被彈反擊退距離 |
+| `EnemyDetectRange` / `DashTriggerRange` | 待定 | `ExplorationEnemy` | 3D 敵人發現與衝刺距離 |
