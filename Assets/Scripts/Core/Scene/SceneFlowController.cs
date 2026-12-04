@@ -270,25 +270,42 @@ namespace EdenFall.Core
             StartCoroutine(Guard(routine));
         }
 
-        // 流程拋例外時仍解除 IsBusy，避免整個遊戲卡住。
+        // 流程（含巢狀步驟）拋例外時：記錄錯誤、退回標題畫面並解除 IsBusy，避免黑畫面＋輸入停用的卡死。
         private IEnumerator Guard(IEnumerator routine)
         {
-            while (true)
+            var guarded = new GuardedRoutine(routine);
+            while (guarded.MoveNext()) yield return guarded.Current;
+
+            if (guarded.Failed)
             {
-                object current;
-                try
+                Debug.LogException(guarded.Error);
+                Debug.LogError("[SceneFlowController] 場景流程中斷，改為返回標題畫面以避免卡死。");
+
+                var recovery = new GuardedRoutine(RecoverToTitleRoutine());
+                while (recovery.MoveNext()) yield return recovery.Current;
+
+                if (recovery.Failed)
                 {
-                    if (!routine.MoveNext()) break;
-                    current = routine.Current;
+                    Debug.LogException(recovery.Error);
+                    // 最後手段：至少把畫面淡入，讓玩家看得到狀態。
+                    var fade = new GuardedRoutine(FadeIn());
+                    while (fade.MoveNext()) yield return fade.Current;
                 }
-                catch (Exception e)
-                {
-                    Debug.LogException(e);
-                    break;
-                }
-                yield return current;
             }
             _busy = false;
+        }
+
+        // 錯誤保底：中止戰鬥、拆除所有內容場景後載入標題。
+        private IEnumerator RecoverToTitleRoutine()
+        {
+            if (State.CurrentState != GameState.Transitioning) State.TryChangeState(GameState.Transitioning);
+            AbortBattleIfAny();
+            yield return UnloadContentScenes();
+            SetAvatarParked(true);
+            if (CoreServices.TryGet(out AudioManager audioManager)) audioManager.StopBgm();
+            yield return LoadAndActivate(titleSceneName);
+            State.TryChangeState(GameState.Title);
+            yield return FadeIn();
         }
 
         private bool CanLoad(string sceneName)
