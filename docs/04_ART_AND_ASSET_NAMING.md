@@ -55,7 +55,7 @@ Assets/
     │   ├── SC007_BossChamber/
     │   └── BattleBackgrounds/ # 2D 戰鬥場景背景圖層
     ├── UI/                    # 按鈕、血條、圖示、標題底圖
-    ├── Fonts/                 # 中文字型原檔與 TMP 字型資產（需確認可隨遊戲發布的授權）
+    ├── Fonts/                 # Noto Sans TC 原檔、OFL.txt 與 TMP 字型資產
     ├── VFX/                   # 特效貼圖、粒子材質
     └── Audio/
         ├── BGM/               # 背景音樂
@@ -96,6 +96,6 @@ Assets/
 | **主角 3D 模型** | `Art/Characters/Player3D/` | `Char_Player_3D.fbx` | 探索用 3D 角色模型與材質 |
 | **2D 戰鬥角色圖** | `Art/Characters/Enemies2D/`<br/>`Art/Characters/Player2D/` | `Cbt_SodaBoss_Idle.png`<br/>`Cbt_Elite_Shield.png`<br/>`Cbt_Player_Attack_01.png` | 2D 戰鬥專用 Sprite / Sprite Sheet |
 | **3D 探索敵人** | `Art/Characters/Enemies3D/` | `Map_Enemy_SC005_Patrol.fbx`（或 `.png`） | 探索地圖上的敵人外觀，形式待定 |
-| **字型** | `Art/Fonts/` | `Font_Main_Regular.ttf`<br/>`Font_Main_SDF.asset` | 原始字型與 TMP 字型資產 |
+| **字型** | `Art/Fonts/` | `NotoSansTC-Regular.ttf`（保留官方檔名）<br/>`OFL.txt`<br/>`Font_Main_SDF.asset` | 原始字型保留官方檔名以利授權追溯；TMP 資產依本表命名 |
 | **UI 介面圖** | `Art/UI/` | `UI_Btn_Primary.png`<br/>`UI_Icon_WetDebuff.png` | 按鈕、狀態圖示、血條框 |
 | **音效與音樂** | `Art/Audio/BGM/` 或 `SFX/` | `BGM_Factory.ogg`<br/>`SFX_Parry_Perfect.wav` | BGM 與各類事件音效 |

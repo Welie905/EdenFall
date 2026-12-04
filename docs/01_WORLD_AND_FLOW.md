@@ -41,7 +41,7 @@ flowchart TD
 
     Combat -->|全滅敵群| Win["勝利結算: 寫入 WorldState 已擊敗 + 發掉落物 (不自動回血)"]
     Win -->|一般/組長戰| Explore
-    Win -->|Boss 戰勝| BossSave["自動存檔並切至 Ending 顯示結算 UI"]
+    Win -->|Boss 戰勝| BossSave["切至 Ending 顯示結算 UI (不寫存檔)"]
     BossSave -->|返回標題| Boot
 
     Combat -->|玩家 HP 歸零| Lose["敗北過場提示: 依 PreBattleSnapshot 還原戰前狀態 + 雙方3秒無敵"]
@@ -125,20 +125,20 @@ flowchart TD
 
 ## 2. 第一區域關卡拓撲與場景標準命名
 
-全區共 7 個核心探索場景（含起點、雙向樞紐與最終 Boss 房）與 3 個 2D 戰鬥場景，所有過關節點採 **雙向門（`Portal` ↔ `SpawnPoint ID`）** 設計（無單向門）。
+全區共 7 個核心探索場景（含起點、雙向樞紐與最終 Boss 房）與 4 個 2D 戰鬥場景（`Battle_Edge`、`Battle_Wild`、`Battle_Factory`、`Battle_Boss`），所有過關節點採 **雙向門（`Portal` ↔ `SpawnPoint ID`）** 設計（無單向門）。
 
 | 順序 | 場景正式名稱 | 區域定位與關鍵內容 | 連接傳送門 | 對應戰鬥場景 |
 |---|---|---|---|---|
 | 0 | `Title` | 標題畫面（開始新遊戲 / 繼續遊戲 / 指定讀檔 / 系統設定 / 退出） | — | — |
 | 1 | `SC001_Home` | 主角家（起點；開局背包預設持有【簽證申請表】，投擲物 `0`） | ↕ `Portal_A` | — |
-| 2 | `SC002_AntiqueYard` | 古董店廢品區（中心樞紐；投擲物拾取教學，持有上限 3；投擲物補充點規則見 §4.1） | ↕ `Portal_A` / `Portal_B` / `Portal_C` | — |
+| 2 | `SC002_AntiqueYard` | 古董店廢品區（中心樞紐；可重複使用的投擲物廢品堆兼拾取教學，持有上限 3；規則見 §4.1） | ↕ `Portal_A` / `Portal_B` / `Portal_C` | — |
 | 3 | `SC003_Guild` | 公會（與葵妮對話繳交【簽證申請表】，領取【出境簽證】後折返） | ↕ `Portal_B` | — |
 | 4 | `SC004_Checkpoint` | 安檢／反叛幫出境口（**門前設免費補給點**；交出【出境簽證】觸發對話後被反叛幫組長攔下強制單挑，不可撤退；戰勝後寫入 `RebelLeaderDefeated`，簽證生效開門放行，回頭不再觸發） | ↕ `Portal_C` / `Portal_D`（正向抵達自動存檔） | `Battle_Edge` |
 | 5 | `SC005_Wasteland` | 外界荒野／廢墟區（3D 跳躍地形＋隱藏房兩件裝備：攻擊 `+3`、護甲 `+3`；小怪巡邏編隊） | ↕ `Portal_D` / `Portal_E`（正向抵達自動存檔） | `Battle_Wild` |
 | 6 | `SC006_SodaFactory` | 汽水工廠內部（汽水系敵群＋精英；解鎖環境水閥門機制；末尾含 Boss 門前免費補給點） | ↕ `Portal_E` / `Portal_F`（正向抵達自動存檔） | `Battle_Factory` |
-| 7 | `SC007_BossChamber` | 工廠深處（Demo 最終戰：汽水怪 Boss，不可撤退；戰勝後寫入 `SodaBossDefeated`、自動存檔並進入通關結算 UI） | ↕ `Portal_F` | `Battle_Factory`（是否另設 Boss 專用戰場待定） |
+| 7 | `SC007_BossChamber` | 工廠深處（Demo 最終戰：汽水怪 Boss，不可撤退；戰勝後寫入 `SodaBossDefeated`（僅記憶體）並進入通關結算 UI，不寫存檔） | ↕ `Portal_F` | `Battle_Boss`（Boss 專用戰場，含水閥門） |
 
-> **通關後讀檔**：Boss 勝利後的自動存檔位於 `SC007_BossChamber`。讀取該存檔時回到 `SC007`，Boss 已擊敗、房內不再觸發戰鬥，玩家可自由回頭探索（**待負責人確認**；替代方案為讀取通關存檔直接顯示結算畫面）。
+> **通關後讀檔**：擊敗 Boss 不寫存檔。通關返回標題後「繼續遊戲」或讀檔，會回到觸發 Boss 戰之前的最近存檔（通常是正向抵達 `Portal_F` 的自動存檔），Boss 尚未擊敗，可再挑戰。
 
 ### 2.1 劇情觸發與資料責任對照
 
@@ -149,7 +149,7 @@ flowchart TD
 | `SC004` 組長戰勝利 | 戰鬥勝利 | `StoryFlags`：`RebelLeaderDefeated` | `EncounterCoordinator` 依 `BattleContext` 指定旗標寫入 |
 | `SC004` 出境門開啟 | 旗標成立 | — | `FlagGatedObject` |
 | `SC005` 隱藏房裝備 | 拾取 | `WorldStateRegistry`：兩件裝備的 `PersistentId` | `PickupItem` |
-| `SC007` Boss 勝利 | 戰鬥勝利 | `StoryFlags`：`SodaBossDefeated` | `EncounterCoordinator`；之後由 `SceneFlowController` 執行結算流程 |
+| `SC007` Boss 勝利 | 戰鬥勝利 | `StoryFlags`：`SodaBossDefeated`（僅記憶體，因通關不寫存檔） | `EncounterCoordinator`；之後由 `SceneFlowController` 執行結算流程 |
 
 > 組長戰戰敗或中途關閉遊戲時，【出境簽證】已交出但旗標未成立：守衛對話需能在「已交證、未戰勝」狀態直接重新觸發組長戰（`ScriptedEncounter` 以 `InventoryManager` 不含【出境簽證】且 `RebelLeaderDefeated = false` 為條件）。
 
@@ -180,17 +180,23 @@ flowchart TD
   - `WASD`：8 向 3D 移動
   - `Space`：3D 跳躍
   - `F`：互動（NPC 對話、開啟門/機關、補給點回復）與拾取道具/裝備
-  - `LMB`：**按住進入投擲瞄準、放開擲出**（背包上限 `3`，**投出瞬間即扣除數量**；持有 `0` 時不進入瞄準；瞄準中取消方式待定）
+  - `LMB`：**按住進入投擲瞄準、放開擲出**（背包上限 `3`，**投出瞬間即扣除數量**；持有 `0` 時不進入瞄準）
+  - `RMB`：瞄準中按下即**取消投擲**（不扣數量）；按 `ESC` 開暫停、進入對話或傳送時也會自動取消瞄準
   - `Point`（滑鼠位置）：投擲瞄準落點
+  - `Q`：飲用補品（探索中**立即**回復 `40 HP`、扣 1 個；HP 已滿或補品為 `0` 時不可使用，給予提示）
   - `ESC`：開啟探索暫停選單
 - **UI Action Map**：`Navigate`、`Submit`（`Enter` / `Space`）、`Click`（`LMB`）、`Point`、`Cancel`（`ESC`：關閉子面板／從 `Paused` 恢復）、`DialogueAdvance`（`Space` / `Enter` / `LMB`）。
 
-### 4.1 探索資源規則（待負責人定案）
-- **投擲物補充**：`SC002` 教學拾取點為一次性（`PersistentId`）還是可重複補充點，**待定**；若投擲物用盡後無法補充，`SC005`／`SC006` 需另設補充點。
-- **探索中可否飲用補品**：**待定**（目前 Exploration Map 無補品鍵；若允許，需新增按鍵並同步更新按鍵一覽圖）。
-- **補給點效果**：`SC004`、`SC006` 門前補給點回滿 HP；是否同時補滿補品與投擲物**待定**。
+### 4.1 探索資源規則（已定案）
+- **投擲物補充**：
+  - `SC002` 設置**可重複使用的廢品堆**（`Interactable`，不掛 `PersistentId`）：按 `F` 將投擲物補滿至 `3`，兼作拾取教學。
+  - `SC005`、`SC006` 各設一處同類廢品堆，避免玩家遠離 `SC002` 後投擲物用盡無法補充。
+  - 所有補給點（見下）也會補滿投擲物。
+- **探索中可飲用補品**：可以，使用 `Q`（規則見 §4 Exploration Action Map）；探索中為立即回復，無飲用動作。戰鬥中的飲用規則以 [02](./02_COMBAT_AND_BALANCE.md) §1 為準。
+- **補給點效果**：`SC004`、`SC006` 門前補給點按 `F` 後**同時補滿 HP、補品（至上限）與投擲物（至 `3`）**，可重複使用。
+- 以上所有補充點的數值（補滿上限）讀自 `PlayerStats` / `InventoryManager` 的上限設定，不在補充點上寫死。
 - **ExplorationHUDController 必備元素**：
-  - 玩家當前 HP 條與剩餘補品數量
+  - 玩家當前 HP 條與剩餘補品數量（含 `Q` 鍵提示）
   - 投擲物即時數量顯示（`0 / 3`）
   - 靠近可互動物件時顯示 `F` 鍵提示標籤
   - `LMB` 按住／瞄準時顯示投擲拋物線與落點指示
@@ -202,7 +208,7 @@ flowchart TD
 ### 5.1 3D↔2D 編隊映射與開戰型態
 - **編隊映射**：**1 個 3D 敵人實體（`ExplorationEnemy`）代表 1 組編隊**；進入 2D 戰場後，依該敵人配置的 `BattleEncounterProfile`（Core `ScriptableObject`）展開 `1～3` 隻敵人（載入 `BattleContext` 陣列）。
 - **3D 敵人外觀形式**（3D Model 或 2D Billboard 立繪）**待負責人與美術確定**；程式端兩者皆走 Root–Visuals 分離，不影響邏輯。
-- **3D 敵人行為**：巡邏 → 發現玩家（偵測距離／視角待定）→ 追擊 → 距離足夠近時進入追擊衝刺態；只在 `Exploration` 狀態運作，戰鬥中由 `ExplorationFreezer` 凍結。
+- **3D 敵人行為**：巡邏 → 發現玩家（距離 `EnemyDetectRange`、衝刺距離 `DashTriggerRange`，見 [02](./02_COMBAT_AND_BALANCE.md) §6.1）→ 追擊 → 距離足夠近時進入追擊衝刺態；只在 `Exploration` 狀態運作，戰鬥中由 `ExplorationFreezer` 凍結。
 - **三種開戰型態（可程式化判定條件）**：
   1. **投擲命中開戰**：`ThrowableProjectile` 命中 3D 敵人實體 → 開戰後該組編隊 **第 1 隻敵人** 附帶【先制暈眩 `3.0s`】。
   2. **正面接觸開戰**：玩家正面朝向 3D 敵人碰撞且敵人未處於衝刺突襲狀態 → 正常開戰（雙方無減益）。

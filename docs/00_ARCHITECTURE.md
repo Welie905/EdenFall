@@ -13,7 +13,7 @@
   - `com.unity.inputsystem` (`1.20.1`)：全面使用新版 Input System，嚴禁使用舊版 `UnityEngine.Input`。
   - `com.unity.cinemachine`（Cinemachine 3，Unity Companion License）：於 **Phase 0（Local 模式）** 正式安裝，供 3D 探索鏡頭與瞬移 API (`OnTargetObjectWarped`) 使用；安裝時鎖定確切版本號並回填本文件。
   - `com.unity.test-framework`：於 Phase 0 安裝，供 EditMode 測試（測試組件 `EdenFall.Tests.EditMode`，見第 2 節）。
-- **UI 技術**：一律使用 **uGUI ＋ TextMeshPro**（`com.unity.ugui`），不使用 UI Toolkit。中文介面需建立含 CJK 字元的 TMP 動態字型資產（字型選定與授權確認列於 Phase 1）。
+- **UI 技術**：一律使用 **uGUI ＋ TextMeshPro**（`com.unity.ugui`），不使用 UI Toolkit。中文介面使用 **Noto Sans TC**（Google Fonts，SIL Open Font License 1.1，可隨遊戲內嵌發布；發行版需附上 `OFL.txt` 授權檔），建立 TMP 動態 SDF 字型資產（Phase 1）。
 - **目標平台**：僅 Windows 64-bit；**不支援手把**，`.inputactions` 只保留 `Keyboard&Mouse` 控制方案。
 - **Enter Play Mode 設定（Domain Reload 已關閉）**：專案 `EditorSettings` 啟用 Enter Play Mode Options 且**關閉 Domain Reload**（加快進入 Play）。因此：
   - 所有 `static` 欄位、`static` 事件與靜態旗標（例如 `BattleEvents`、`ExplorationEvents`、`CoreServices`、`GameBootstrap` 直啟判定旗標）**必須**在 `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]` 方法中歸零／清空訂閱。
@@ -154,7 +154,7 @@ flowchart LR
 > 3. **補齊 `Ending` 全域狀態**：通關 Boss 後進入結算畫面時不可停留在 `Combat` 或 `Exploration`，必須切入專屬的 `Ending` 狀態鎖定 ESC 暫停與存檔。
 > 4. **`Exploration → UI` 提示解耦**：`ExplorationHUDController` 不可讀取 `Interactable` 或 `ExplorationController`；`F` 鍵提示與投擲數經 `ExplorationEvents` 取得。投擲拋物線與落點指示屬世界空間表現，由 `Exploration/` 以 `LineRenderer` 自行繪製，不放在 HUD。
 > 5. **`Dialogue → 強制戰` 解耦**：對話模組只回報 `DialogueResult`，不得發起開戰；由掛在 NPC 上的 `ScriptedEncounter`（`Exploration/`）訂閱結果並組裝 `BattleContext`。對話內容中的「給予／收回道具、設定旗標」以 `DialogueData` 內的資料指令描述，由對話實作呼叫 Core 單例執行，確保 Phase 4 替換實作時內容資料不必重做。
-> 6. **最終戰勝利流程**：`BattleTransitionManager` 於最終戰（`BattleContext.IsFinalBattle = true`）勝利時照常發布勝利事件；`SceneFlowController` 訂閱後依序執行「卸載戰場 → 自動存檔 → 狀態切 `Ending` → 顯示 `EndingScreenController`」。
+> 6. **最終戰勝利流程**：`BattleTransitionManager` 於最終戰（`BattleContext.IsFinalBattle = true`）勝利時照常發布勝利事件；`SceneFlowController` 訂閱後依序執行「卸載戰場 → 狀態切 `Ending` → 顯示 `EndingScreenController`」，**不寫存檔**（見 §6.1）。
 
 ---
 
@@ -242,7 +242,7 @@ flowchart LR
 | `Transitioning` | `Disabled` | **否** | **否** | Portal 7 步傳送、進出戰過場、敗北還原過場、結算轉換中 |
 | `Combat` | `Combat` | **是** | **否** | 2D 橫向戰鬥中（暫停選單的「存檔」改為「戰鬥撤退」） |
 | `Paused` | `UI` | **是**（按 ESC 恢復） | 僅探索暫停 | 記錄 `PreviousState`（僅可能為 `Exploration` 或 `Combat`），恢復時還原 |
-| `Ending` | `UI` | **否** | **否** | Boss 勝利自動存檔後之通關結算畫面，僅允許返回標題 |
+| `Ending` | `UI` | **否** | **否** | Boss 勝利後之通關結算畫面（不寫存檔），僅允許返回標題 |
 
 > `Disabled` 不是 `.inputactions` 內的 Map，而是 `InputReader` 停用所有 Map 的狀態。
 
@@ -266,7 +266,8 @@ flowchart LR
 ## 6. 存檔系統、Single Source of Truth 與 Session 重置契約
 
 ### 6.1 雙槽位存檔與「較新者」判定
-- **槽位配置**：手動存檔 1 格（`save_manual.json`，僅探索 ESC 暫停觸發）＋ 自動存檔 1 格（`save_auto.json`，正向抵達 `Portal_D/E/F` 及擊敗 Boss 後觸發）。
+- **槽位配置**：手動存檔 1 格（`save_manual.json`，僅探索 ESC 暫停觸發）＋ 自動存檔 1 格（`save_auto.json`，僅正向抵達 `Portal_D/E/F` 時觸發）。
+- **通關不寫存檔**：擊敗 Boss 後不寫入任何存檔。通關後從標題「繼續遊戲」或讀檔，會回到觸發 Boss 戰之前的最近存檔（通常是正向抵達 `Portal_F` 時的自動存檔），玩家可再挑戰 Boss。
 - **原子寫入**：一律先寫入 `.tmp` 暫存檔並 Flush，確認寫入成功後再覆蓋目標 `.json` 檔案。
 - **「較新者」判定基準（修正時鐘漏洞）**：`SaveData` 內建全遊戲單調遞增整數 `saveRevision`（每次存檔時取目前雙槽最大值 `+ 1`），**嚴禁使用系統本機時間戳比對新舊**；另同步記錄人類可讀的 `displayTimestamp`、`sceneDisplayName` 與 `playerHp` 供讀檔卡片展示，並實作 JSON 損毀容錯提示。
   - 標題畫面「繼續遊戲」自動讀取 `saveRevision` 較高者；同時於標題畫面與暫停選單提供「讀取存檔面板（手動／自動兩張卡片）」的明確入口，允許玩家反悔退回上次手動檔。
