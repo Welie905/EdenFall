@@ -89,8 +89,8 @@ namespace EdenFall.Core
         /// <summary>探索移動輸入（WASD）；非探索模式為零。</summary>
         public Vector2 ExplorationMove => Mode == InputMode.Exploration && _exploreMove != null ? _exploreMove.ReadValue<Vector2>() : Vector2.zero;
 
-        /// <summary>戰鬥移動輸入（A／D）；非戰鬥模式為零。</summary>
-        public Vector2 CombatMove => Mode == InputMode.Combat && _combatMove != null ? _combatMove.ReadValue<Vector2>() : Vector2.zero;
+        /// <summary>戰鬥水平移動輸入（A／D，1D Axis：-1～1）；非戰鬥模式為零。</summary>
+        public float CombatMove => Mode == InputMode.Combat && _combatMove != null ? _combatMove.ReadValue<float>() : 0f;
 
         /// <summary>滑鼠螢幕座標（投擲瞄準用）。</summary>
         public Vector2 PointerPosition => _explorePoint != null && _explorePoint.enabled
