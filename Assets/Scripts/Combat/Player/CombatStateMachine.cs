@@ -112,11 +112,11 @@ namespace EdenFall.Combat
         // ------------------------------------------------------------------ ICombatant
 
         /// <inheritdoc />
-        public void ReceiveAttack(in AttackInfo info)
+        public bool ReceiveAttack(in AttackInfo info)
         {
-            if (!IsAlive) return;
+            if (!IsAlive) return false;
             HitOutcome outcome = _brain.ReceiveHit(info.Unblockable);
-            if (outcome == HitOutcome.Ignored) return;
+            if (outcome == HitOutcome.Ignored) return false;
 
             int defense = _stats != null ? _stats.Defense : 0;
             GuardResult guard = outcome == HitOutcome.Parried ? GuardResult.PerfectBlock
@@ -127,7 +127,7 @@ namespace EdenFall.Combat
             if (outcome == HitOutcome.Parried)
             {
                 info.Source?.OnParried(this);
-                return;
+                return true;
             }
 
             if (_stats != null) _stats.TakeDamage(damage);
@@ -141,6 +141,7 @@ namespace EdenFall.Combat
             {
                 _brain.Kill();
             }
+            return true;
         }
 
         /// <inheritdoc />

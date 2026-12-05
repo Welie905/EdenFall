@@ -15,5 +15,6 @@ MonoBehaviour:
   enemies:
   - {fileID: 11400000, guid: 4f32510df6410f64387c7c87ebca1208, type: 2}
   - {fileID: 11400000, guid: 4f32510df6410f64387c7c87ebca1208, type: 2}
+  - {fileID: 11400000, guid: 04cbd307002d8ac4eaf6d62fce149177, type: 2}
   battleSceneName: Battle_Wild
   potionDrop: 1

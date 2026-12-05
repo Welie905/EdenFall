@@ -26,7 +26,17 @@ namespace EdenFall.Combat
         [SerializeField, Tooltip("Debug 直啟戰場（BattleContext 沒有敵群）時使用的編隊；僅 Editor／Development Build 生效。")]
         private BattleEncounterProfile debugFallbackProfile;
 
+        [SerializeField, Tooltip("敵人取得攻擊權後必須開始出招的期限，逾時強制轉交（docs/02 §6 TurnTokenTimeout）。")]
+        private float turnTokenTimeout = 2.5f;
+
+        [SerializeField, Tooltip("開始出招後最多持有攻擊權的秒數（保底回收）。")]
+        private float maxAttackHold = 4f;
+
+        [SerializeField, Tooltip("攻擊權轉交給下一隻敵人前的間隔秒數。")]
+        private float tokenHandoffGap = 0.25f;
+
         private readonly List<EnemyCombatant> _enemies = new List<EnemyCombatant>();
+        private EnemyTurnScheduler _scheduler;
         private CombatStateMachine _player;
         private BattleContext _context;
         private BattleOutcome _pendingOutcome;
@@ -35,7 +45,19 @@ namespace EdenFall.Combat
         private void Awake()
         {
             CoreServices.Register(this);
+            _scheduler = new EnemyTurnScheduler(turnTokenTimeout, maxAttackHold, tokenHandoffGap);
+#if UNITY_EDITOR || DEBUG
+            _scheduler.TokenGranted += taker => Debug.Log($"[EnemyTurnScheduler] 攻擊權 → {DescribeTaker(taker)}（t={Time.time:F2}）");
+            _scheduler.TokenRevoked += taker => Debug.Log($"[EnemyTurnScheduler] 強制回收 ← {DescribeTaker(taker)}（t={Time.time:F2}）");
+#endif
         }
+
+#if UNITY_EDITOR || DEBUG
+        private static string DescribeTaker(IEnemyTurnTaker taker)
+        {
+            return taker is Component c && c != null ? $"{c.name}@x={c.transform.position.x:F1}" : "?";
+        }
+#endif
 
         private void OnEnable()
         {
@@ -157,8 +179,8 @@ namespace EdenFall.Combat
                 }
                 enemy.Initialize(data);
                 if (_player != null) enemy.SetFacing(_player.transform.position.x < instance.transform.position.x ? -1 : 1);
-                BaseEnemyAI ai = instance.GetComponent<BaseEnemyAI>();
-                if (ai != null && _player != null) ai.SetTarget(_player.transform);
+                IEnemyBrain brain = instance.GetComponent<IEnemyBrain>();
+                if (brain != null && _player != null) brain.Bind(_player.transform, _scheduler);
                 enemy.Died += HandleEnemyDied;
                 // 投擲命中開戰：第 1 隻敵人帶先制暈眩（Boss 免疫）。
                 if (firstStrike && _enemies.Count == 0 && data.Tier != EnemyTier.Boss) enemy.Stun(data.PreemptiveStunDuration);
@@ -191,6 +213,7 @@ namespace EdenFall.Combat
 
         private void Update()
         {
+            _scheduler.Tick(Time.deltaTime);
             if (_pendingDelay < 0f) return;
             _pendingDelay -= Time.deltaTime;
             if (_pendingDelay > 0f) return;
@@ -215,6 +238,7 @@ namespace EdenFall.Combat
                 if (enemy != null) enemy.Died -= HandleEnemyDied;
             }
             _enemies.Clear();
+            _scheduler.Clear();
             _player = null;
             _context = null;
             _pendingDelay = -1f;

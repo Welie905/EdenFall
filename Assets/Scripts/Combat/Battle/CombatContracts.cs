@@ -44,8 +44,8 @@ namespace EdenFall.Combat
         int Facing { get; }
         /// <summary>Root Transform（位置判定用）。</summary>
         Transform Root { get; }
-        /// <summary>被攻擊命中。</summary>
-        void ReceiveAttack(in AttackInfo info);
+        /// <summary>被攻擊命中；回傳 false 代表這次攻擊無效（閃避穿身、已死亡），投射物可繼續飛行。</summary>
+        bool ReceiveAttack(in AttackInfo info);
         /// <summary>自己的攻擊被對方完美格擋：震退並進短硬直。</summary>
         void OnParried(ICombatant parrier);
     }
