@@ -155,7 +155,8 @@ stateDiagram-v2
 > 汽水系標記：`SC006` 的汽水系小怪（含汽水系遠程小怪）與 Boss 為汽水系，受淋濕影響；**`SC006` 精英不是汽水系**，不受淋濕影響，必須靠繞背破甲處理。
 > 遠程敵人（2026-12-05 定案）：新增「遠程小怪」，與玩家保持距離並發射可被完美格擋反彈的慢速投射物（`EnemyProjectile2D`），玩家貼近時後退拉開距離。出現場景：`SC005_Wasteland`（非汽水系，先教玩家彈反）、`SC006_SodaFactory`（汽水系版本，受淋濕影響）；Boss 的「汽水噴吐」也使用同一種投射物。
 > 敵人招式傷害一律為 `Max(1, round(Atk × 招式倍率) − 玩家Def)`，`round` 採四捨五入；倍率 `×1.0` 即為 §4.1 原公式。
-> 組長在 Phase 2 先以 `BaseEnemyAI` 最小版代用（無舉盾），Phase 3 改掛 `EliteEnemyAI` 後才具備上表的精英規則。
+> 組長在 Phase 2 先以 `BaseEnemyAI` 最小版代用（無舉盾）；Phase 3 已改用 `Enemy2D_Elite`（掛 `EliteEnemyAI`），具備上表的精英規則（2026-12-05 實機驗證）。
+> 精英招式（2026-12-05 起始值，數值在 `EliteEnemyAI` 的 `[SerializeField]`）：**斬擊**為一般攻擊 `×1.0`（可格擋）；**紅光衝刺**為不可格擋攻擊 `×1.0`，只能閃避或跳躍。倍率 `×1.0` 維持上表檢算：組長打初始玩家 `11`、精英打初始玩家 `15` / 滿裝 `12`。
 
 * **Boss 戰節奏平衡檢算（修正無腦硬砍與永控問題）**：
   * **無隱藏房裝備（`Atk 15`）**：未淋濕每刀 `3` 傷（100 刀，明顯刮痧逼迫使用閥門）；淋濕後每刀 `9` 傷（蓄力 `18` 傷），約 4～5 輪淋濕窗口可擊敗。
@@ -248,3 +249,9 @@ stateDiagram-v2
 | `MoveSpeed3D` / `JumpHeight3D` | `5.0 m/s` / `1.5 m` | `ExplorationController` | 3D 移動速度與跳躍高度（跳躍地形依此設計） |
 | `KnockbackDistance` | `1.0 m` | `CombatStateMachine` / `EnemyData` | 受擊／被彈反擊退距離 |
 | `EnemyDetectRange` / `DashTriggerRange` | `8.0 m` / `3.0 m` | `ExplorationEnemy` | 3D 敵人發現與衝刺距離 |
+| `TurnDelay` | `1.0s` | `EliteEnemyAI` | 玩家繞到背後後，精英持續多久才轉身（繞背窗口）；轉身前站定 |
+| `ShieldRaiseDelay` | `0.5s` | `EliteEnemyAI` | 精英出招結束／被打斷／暈眩結束後重新舉盾的延遲（正面收盾空檔） |
+| `SlashStartup` / `Active` / `Recovery` | `0.50s` / `0.15s` / `0.70s` | `EliteEnemyAI` | 精英一般斬擊 |
+| `DashTelegraphDuration` | `0.80s` | `EliteEnemyAI` / `TelegraphController` | 紅光衝刺預警（站定閃爍） |
+| `DashSpeed` / `DashDistance` / `DashRecovery` | `9.0 m/s` / `5.0 m` / `1.20s` | `EliteEnemyAI` | 紅光衝刺；後搖期間不轉身、不舉盾，是主要繞背時機 |
+| `DashCooldown` / `SlashesBeforeDash` | `4.0s` / `2` | `EliteEnemyAI` | 衝刺冷卻；距離 ≥ `3.5 m` 優先衝刺，近身連斬 2 次後也改衝刺（不使用亂數） |
