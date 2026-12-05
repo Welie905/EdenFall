@@ -96,7 +96,7 @@
 ## Phase 3：敵群 AI、水閥門機制、Boss 戰與完整 UI
 
 ### 交付清單
-- **開工前提**：Boss 階段與招式表（[02](./02_COMBAT_AND_BALANCE.md) §4.3）、遠程敵人由哪一種敵人使用已定案（遠程機制確定要做；`SC006` 精英已定為非汽水系）。
+- **開工前提**：Boss 階段與招式表（[02](./02_COMBAT_AND_BALANCE.md) §4.3）、遠程敵人由哪一種敵人使用已定案（遠程機制確定要做；`SC006` 精英已定為非汽水系）。**已於 2026-12-05 全數定案**（附錄 B #13、#14a）。
 - `Combat/`：`EnemyTurnScheduler`（輪流發 Token ＋ `2.5s` 死鎖強制回收）、`BaseEnemyAI` 完整版 / `EliteEnemyAI`（舉盾擋正面蓄力、轉身延遲供繞背、紅光衝刺）、`EnemyProjectile2D`（遠程慢速可彈反）、`BossController`（汽水怪 Boss 階段調度）、`WaterValveMechanism`（`15.0s` CD / `8.0s` 淋濕）、`TelegraphController`（紅光預警）、`BattleCamera2D` 鏡頭震動。
 - `UI/`：`PauseMenuController` 完整版（加入設定入口與退出桌面）、`SettingsMenuController`（音效 Master/BGM/SFX、顯示模式與 15 秒解析度確認、VSync/FPS 上限、PC 低中高畫質、按鍵一覽圖、螢幕震動開關、恢復預設）、`BattleHUDController`（血條、破甲/淋濕狀態、操作提示）、`EndingScreenController`（Boss 勝利結算畫面返回 `Title`）。
 - **Debug 測試面板（僅 `#if UNITY_EDITOR || DEBUG`）**：一鍵跳關、補滿投擲物/補品、無敵開關、顯示敵人破甲/淋濕倒數與攻擊 Token 狀態，供實機平衡調校。
@@ -144,7 +144,7 @@
 | 攝影機與 2D 管線方案 | Phase 0（Local 模式）安裝 Cinemachine 3 並建立 `Battle2D_Renderer` | [00](./00_ARCHITECTURE.md), [03](./03_ROADMAP_AND_GATES.md) |
 | 設定頁面範圍與細項 | 音效(Master/BGM/SFX) / 畫面(顯示/解析度15s確認/VSync/FPS上限/PC低中高畫質) / 操作(按鍵圖＋震動開關；改鍵列 P4 選做) | [00](./00_ARCHITECTURE.md) |
 | 發行匯出與視窗規格 | Windows 64-bit（開發 Mono / 發行 IL2CPP）、`1920×1080` 全螢幕無邊框、`Bootstrap` 為 Build Index 0 | [00](./00_ARCHITECTURE.md), [03](./03_ROADMAP_AND_GATES.md) |
-| `CompanyName` 設定時機 | 延後設定，必須在任何測試版發給他人之前定案（2026-12-04 負責人決定） | [00](./00_ARCHITECTURE.md), [03](./03_ROADMAP_AND_GATES.md) |
+| `CompanyName` 設定時機 | 2026-12-05 定案為 `Willowfish Studio` 並套用到 PlayerSettings；發出測試版後不得再改 | [00](./00_ARCHITECTURE.md), [03](./03_ROADMAP_AND_GATES.md) |
 | 跨模組溝通管道 | 只允許 `CoreServices`、`BattleEvents`、`ExplorationEvents`、`IDialogueService` 四種 | [00](./00_ARCHITECTURE.md) |
 | Domain Reload | 維持關閉；所有 static 狀態在 `SubsystemRegistration` 重置 | [00](./00_ARCHITECTURE.md) |
 | 狀態資料歸屬 | 實體存在 → `WorldStateRegistry`；道具 → `InventoryManager`；劇情事實 → `StoryFlags` | [00](./00_ARCHITECTURE.md), [01](./01_WORLD_AND_FLOW.md) |
@@ -175,10 +175,10 @@
 | 10 | 反叛幫組長 | HP 100／Atk 14／Def 8，比照精英規則 | 負責人授權由 Claude 決定（起始值） | — | [02](./02_COMBAT_AND_BALANCE.md) §4.3 |
 | 11 | 資源經濟 | 開局補品 2、上限 3、編隊勝利固定掉 1、補給點補滿 | 負責人授權由 Claude 決定（起始值） | — | [02](./02_COMBAT_AND_BALANCE.md) §4.4 |
 | 12 | 手感參數 | 見 §6.1 起始值；未蓄滿放開＝取消蓄力不出招 | 負責人授權由 Claude 決定（起始值） | — | [02](./02_COMBAT_AND_BALANCE.md) §6.1 |
-| 13 | Boss 階段與招式表 | — | **仍待定** | Phase 3 開工前 | [02](./02_COMBAT_AND_BALANCE.md) §4.3 |
+| 13 | Boss 階段與招式表 | 兩階段，HP ≤ `150` 轉階段；拍擊／汽水噴吐／紅光衝撞，第二階段加紅光氣泡爆裂（2026-12-05） | 已定案（起始值） | — | [02](./02_COMBAT_AND_BALANCE.md) §4.3 |
 | 14 | `SC006` 精英是否汽水系 | 否 | 已定案 | — | [02](./02_COMBAT_AND_BALANCE.md) §4.3 |
-| 14a | 遠程敵人 | **要做**，保留遠程慢速投射物與完美格擋反彈；由哪一種敵人、在哪些場景使用仍待定 | 部分定案 | Phase 3 開工前 | [02](./02_COMBAT_AND_BALANCE.md) §3、§4.3 |
+| 14a | 遠程敵人 | 新增「遠程小怪」（數值同普通小怪），出現在 `SC005`（非汽水系）與 `SC006`（汽水系）；Boss 汽水噴吐共用同一投射物（2026-12-05） | 已定案 | — | [02](./02_COMBAT_AND_BALANCE.md) §3、§4.3 |
 | 15 | 視窗失焦自動暫停 | `Exploration`／`Combat` 自動進 `Paused` | 已定案 | — | [00](./00_ARCHITECTURE.md) §5.1 |
 | 16 | 手動存檔讀回原位置與朝向 | 照 `SaveData` 欄位 | 已定案 | — | [00](./00_ARCHITECTURE.md) §6.1.1 |
 | 17 | 中文字型 | Noto Sans TC（SIL OFL 1.1） | 負責人授權由 Claude 決定 | — | [00](./00_ARCHITECTURE.md) §1 |
-| 18 | `CompanyName` | 延後 | **仍待定** | 第一份測試版發出前 | [00](./00_ARCHITECTURE.md) §9 |
+| 18 | `CompanyName` | `Willowfish Studio`（2026-12-05） | 已定案 | — | [00](./00_ARCHITECTURE.md) §9 |
