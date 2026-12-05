@@ -403,7 +403,7 @@ flowchart LR
    - **`Build Index 0` 固定為 `Bootstrap`**（冷啟動時由 `GameBootstrap` 檢查非 Editor 直啟後，自動載入 `Title` 場景）。
    - 正式打包前必須從 Build Settings 移除 `SampleScene` 與 `Battle_Test` 等測試場景。
 3. **產品識別、視窗與 UI 基準**：
-   - **CompanyName / ProductName**：`ProductName = EdenFall`。`CompanyName` 名稱待負責人決定，**延後設定，但必須在任何測試版發給他人之前定案**（因 `Application.persistentDataPath` 路徑綁定 `CompanyName/ProductName`，一經發放測試後嚴禁更動；開發期改名只會讓本機舊存檔與 `settings.json` 讀不到）。
+   - **CompanyName / ProductName**：`ProductName = EdenFall`。`CompanyName = Willowfish Studio`（2026-12-05 定案），**發出任何測試版後不得再改**（因 `Application.persistentDataPath` 路徑綁定 `CompanyName/ProductName`，一經發放測試後嚴禁更動；開發期改名只會讓本機舊存檔與 `settings.json` 讀不到）。
    - **預設視窗與基準解析度**：預設 `1920×1080`、全螢幕無邊框（`FullScreenWindow`）、允許視窗縮放（`resizableWindow = true`）；所有 UI `CanvasScaler` 統一設為 `Scale With Screen Size`（參考解析度 `1920×1080`）。
    - **版本與圖示**：定版產品版本號（如 `0.1.0-demo`）與應用程式圖示（Icon）。
 4. **安全與除錯剝離**：
