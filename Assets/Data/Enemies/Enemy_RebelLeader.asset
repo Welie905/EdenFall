@@ -21,4 +21,4 @@ MonoBehaviour:
   breakStunDuration: 1
   preemptiveStunDuration: 3
   knockbackDistance: 1
-  battlePrefab: {fileID: 2845171076940506997, guid: 17e0ee979b7663c44a0734a335fda862, type: 3}
+  battlePrefab: {fileID: 2845171076940506997, guid: 62d249678e5e5724a8955809a78971f2, type: 3}

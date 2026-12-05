@@ -109,7 +109,8 @@ namespace EdenFall.Combat
             base.Awake();
             _turn = new EliteTurnTracker(turnDelay, turnDeadZone, Self.Facing);
             _shield = new EliteShieldLogic(shieldRaiseDelay);
-            ApplyShield();
+            // 只設定判定值；提示（Cue）可能尚未 Awake，留到第一個 LateUpdate 才同步顯示。
+            Self.ShieldRaised = _shield.Raised;
         }
 
         // 舉盾狀態不受開戰延遲影響，每幀同步到 EnemyCombatant（命中判定讀這個值）。
