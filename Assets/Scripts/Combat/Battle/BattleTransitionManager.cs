@@ -46,7 +46,18 @@ namespace EdenFall.Combat
         {
             CoreServices.Register(this);
             _scheduler = new EnemyTurnScheduler(turnTokenTimeout, maxAttackHold, tokenHandoffGap);
+#if UNITY_EDITOR || DEBUG
+            _scheduler.TokenGranted += taker => Debug.Log($"[EnemyTurnScheduler] 攻擊權 → {DescribeTaker(taker)}（t={Time.time:F2}）");
+            _scheduler.TokenRevoked += taker => Debug.Log($"[EnemyTurnScheduler] 強制回收 ← {DescribeTaker(taker)}（t={Time.time:F2}）");
+#endif
         }
+
+#if UNITY_EDITOR || DEBUG
+        private static string DescribeTaker(IEnemyTurnTaker taker)
+        {
+            return taker is Component c && c != null ? $"{c.name}@x={c.transform.position.x:F1}" : "?";
+        }
+#endif
 
         private void OnEnable()
         {

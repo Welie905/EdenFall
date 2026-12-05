@@ -4,7 +4,8 @@ namespace EdenFall.Combat
 {
     /// <summary>
     /// 遠程小怪 AI（docs/02 §4.3）：與玩家保持在偏好距離帶內（太近後退、太遠靠近），
-    /// 輪到攻擊權時停下前搖，發射一發 <see cref="EnemyProjectile2D"/>，後搖結束歸還攻擊權。
+    /// 輪到攻擊權時前搖並發射一發 <see cref="EnemyProjectile2D"/>，後搖結束歸還攻擊權；
+    /// 前搖與後搖期間若玩家貼近，會邊瞄準邊後退（後退射擊），不會站著讓玩家貼臉。
     /// 被命中、暈眩或彈反時中斷並歸還攻擊權。
     /// </summary>
     [DisallowMultipleComponent]
@@ -29,6 +30,9 @@ namespace EdenFall.Combat
 
         [SerializeField, Tooltip("偏好距離上限：比這更遠就靠近；超過此距離不發射（公尺，水平）。")]
         private float preferredMaxRange = 6.5f;
+
+        [SerializeField, Tooltip("前搖與後搖期間玩家貼近（小於偏好距離下限）時，邊瞄準邊後退的速度倍率（相對 moveSpeed；0 = 原地不動）。")]
+        private float retreatWhileFiringMultiplier = 0.6f;
 
         [SerializeField, Tooltip("發射前搖秒數。")]
         private float fireStartup = 0.6f;
@@ -57,8 +61,8 @@ namespace EdenFall.Combat
                     break;
 
                 case Phase.Startup:
-                    Self.Move(0f);
                     FaceTarget();
+                    BackOffWhileFiring();
                     if (_phaseTime >= fireStartup)
                     {
                         Fire();
@@ -67,7 +71,8 @@ namespace EdenFall.Combat
                     break;
 
                 case Phase.Recovery:
-                    Self.Move(0f);
+                    FaceTarget();
+                    BackOffWhileFiring();
                     if (_phaseTime >= fireRecovery)
                     {
                         _cooldownLeft = fireCooldown;
@@ -87,14 +92,22 @@ namespace EdenFall.Combat
             bool myTurn = _cooldownLeft <= 0f && RequestAttackToken();
             if (myTurn && distance <= preferredMaxRange)
             {
-                Self.Move(0f);
                 NotifyAttackStarted();
                 EnterPhase(Phase.Startup);
+                BackOffWhileFiring();
                 return;
             }
 
             if (distance < preferredMinRange) Self.Move(-Mathf.Sign(dx) * moveSpeed);
             else if (distance > preferredMaxRange) Self.Move(Mathf.Sign(dx) * moveSpeed);
+            else Self.Move(0f);
+        }
+
+        // 出招中仍維持面向玩家；玩家貼近時以較慢速度後退（後退射擊），否則站定。
+        private void BackOffWhileFiring()
+        {
+            float dx = DeltaXToTarget;
+            if (Mathf.Abs(dx) < preferredMinRange) Self.Move(-Mathf.Sign(dx) * moveSpeed * Mathf.Max(0f, retreatWhileFiringMultiplier));
             else Self.Move(0f);
         }
 

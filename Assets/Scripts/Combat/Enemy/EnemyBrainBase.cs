@@ -113,6 +113,12 @@ namespace EdenFall.Combat
 
         private void HandleInterrupted()
         {
+#if UNITY_EDITOR || DEBUG
+            if (Scheduler != null && Scheduler.HasToken(this))
+            {
+                Debug.Log($"[EnemyTurnScheduler] 受擊交還 ← {name}@x={transform.position.x:F1}（t={Time.time:F2}）");
+            }
+#endif
             ReleaseAttackToken();
             OnInterrupted();
         }
