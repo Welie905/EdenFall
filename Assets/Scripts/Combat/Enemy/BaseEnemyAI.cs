@@ -3,14 +3,14 @@ using UnityEngine;
 namespace EdenFall.Combat
 {
     /// <summary>
-    /// 敵人 AI 最小版（Phase 2）：追近玩家 → 單一近戰攻擊（前搖／判定／後搖以秒數控制）→ 冷卻。
-    /// 被命中、暈眩或彈反時中斷出招。Phase 3 擴充攻擊權 Token、紅光與精英舉盾。
+    /// 近戰敵人 AI（Phase 3 完整版）：向 <see cref="EnemyTurnScheduler"/> 申請攻擊權，
+    /// 持有攻擊權才貼近出招（前搖／判定／後搖以秒數控制），出招完歸還；
+    /// 沒輪到時在等待距離外徘徊、面向玩家，不擠在一起也不罰站。被命中、暈眩或彈反時中斷並歸還攻擊權。
     /// </summary>
-    [RequireComponent(typeof(EnemyCombatant))]
     [DisallowMultipleComponent]
-    public sealed class BaseEnemyAI : MonoBehaviour
+    public sealed class BaseEnemyAI : EnemyBrainBase
     {
-        private enum Phase { Idle, Chase, Startup, Active, Recovery }
+        private enum Phase { Idle, Startup, Active, Recovery }
 
         [SerializeField, Tooltip("近戰判定框。")]
         private Hitbox2D attackHitbox;
@@ -20,6 +20,15 @@ namespace EdenFall.Combat
 
         [SerializeField, Tooltip("進入出招的距離（公尺，水平）。")]
         private float attackRange = 1.4f;
+
+        [SerializeField, Tooltip("沒輪到攻擊權時與玩家保持的水平距離（公尺）。")]
+        private float waitRange = 2.6f;
+
+        [SerializeField, Tooltip("等待時的移動速度倍率（相對 moveSpeed）。")]
+        private float waitSpeedMultiplier = 0.6f;
+
+        [SerializeField, Tooltip("招式 Atk 倍率（docs/02 §4.3；小怪普攻 1.0）。")]
+        private float damageMultiplier = 1f;
 
         [SerializeField, Tooltip("攻擊前搖秒數（給玩家反應與格擋的時間）。")]
         private float attackStartup = 0.45f;
@@ -33,74 +42,32 @@ namespace EdenFall.Combat
         [SerializeField, Tooltip("兩次攻擊之間的最短間隔秒數。")]
         private float attackCooldown = 1.0f;
 
-        [SerializeField, Tooltip("開戰後多久才開始行動（秒）。")]
-        private float initialDelay = 0.5f;
-
-        private EnemyCombatant _self;
-        private Transform _target;
         private Phase _phase = Phase.Idle;
         private float _phaseTime;
         private float _cooldownLeft;
-        private float _delayLeft;
 
-        private void Awake()
+        /// <inheritdoc />
+        protected override void Think(float dt)
         {
-            _self = GetComponent<EnemyCombatant>();
-            _self.Interrupted += HandleInterrupted;
-            _self.Died += _ => HandleInterrupted();
-            _delayLeft = initialDelay;
-        }
-
-        private void OnDestroy()
-        {
-            if (_self != null) _self.Interrupted -= HandleInterrupted;
-        }
-
-        /// <summary>設定追擊目標（玩家 Root）。</summary>
-        public void SetTarget(Transform target)
-        {
-            _target = target;
-        }
-
-        private void Update()
-        {
-            float dt = Time.deltaTime;
             if (_cooldownLeft > 0f) _cooldownLeft -= dt;
-            if (_delayLeft > 0f)
-            {
-                _delayLeft -= dt;
-                return;
-            }
-            if (!_self.CanAct || _target == null) return;
+            if (!Self.CanAct || Target == null) return;
 
             _phaseTime += dt;
-            float dx = _target.position.x - transform.position.x;
-
             switch (_phase)
             {
                 case Phase.Idle:
-                case Phase.Chase:
-                    if (Mathf.Abs(dx) > 0.05f) _self.SetFacing(dx > 0f ? 1 : -1);
-                    if (Mathf.Abs(dx) > attackRange)
-                    {
-                        _phase = Phase.Chase;
-                        _self.Move(Mathf.Sign(dx) * moveSpeed);
-                    }
-                    else
-                    {
-                        _self.Move(0f);
-                        if (_cooldownLeft <= 0f) EnterPhase(Phase.Startup);
-                    }
+                    TickIdle();
                     break;
 
                 case Phase.Startup:
-                    _self.Move(0f);
+                    Self.Move(0f);
                     if (_phaseTime >= attackStartup)
                     {
                         EnterPhase(Phase.Active);
-                        if (attackHitbox != null && _self.Data != null)
+                        if (attackHitbox != null && Self.Data != null)
                         {
-                            attackHitbox.Activate(new AttackInfo(_self, _self.Data.Attack, false, false), _self.Facing);
+                            int attack = CombatDamageCalculator.MoveAttack(Self.Data.Attack, damageMultiplier);
+                            attackHitbox.Activate(new AttackInfo(Self, attack, false, false), Self.Facing);
                         }
                     }
                     break;
@@ -117,10 +84,41 @@ namespace EdenFall.Combat
                     if (_phaseTime >= attackRecovery)
                     {
                         _cooldownLeft = attackCooldown;
+                        ReleaseAttackToken();
                         EnterPhase(Phase.Idle);
                     }
                     break;
             }
+        }
+
+        private void TickIdle()
+        {
+            FaceTarget();
+            float dx = DeltaXToTarget;
+            float distance = Mathf.Abs(dx);
+            bool ready = _cooldownLeft <= 0f;
+            bool myTurn = ready && RequestAttackToken();
+
+            if (myTurn)
+            {
+                if (distance > attackRange)
+                {
+                    Self.Move(Mathf.Sign(dx) * moveSpeed);
+                }
+                else
+                {
+                    Self.Move(0f);
+                    NotifyAttackStarted();
+                    EnterPhase(Phase.Startup);
+                }
+                return;
+            }
+
+            // 沒輪到：維持在等待距離附近（太遠靠近、太近後退），不貼身擠成一團。
+            float waitSpeed = moveSpeed * waitSpeedMultiplier;
+            if (distance > waitRange + 0.3f) Self.Move(Mathf.Sign(dx) * waitSpeed);
+            else if (distance < waitRange - 0.5f) Self.Move(-Mathf.Sign(dx) * waitSpeed);
+            else Self.Move(0f);
         }
 
         private void EnterPhase(Phase phase)
@@ -129,7 +127,8 @@ namespace EdenFall.Combat
             _phaseTime = 0f;
         }
 
-        private void HandleInterrupted()
+        /// <inheritdoc />
+        protected override void OnInterrupted()
         {
             if (attackHitbox != null) attackHitbox.Deactivate();
             if (_phase == Phase.Startup || _phase == Phase.Active)

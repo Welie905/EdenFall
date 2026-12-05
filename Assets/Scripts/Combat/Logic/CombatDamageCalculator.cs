@@ -73,6 +73,15 @@ namespace EdenFall.Combat
         }
 
         /// <summary>
+        /// 敵人招式的攻擊力：<c>round(Atk × 招式倍率)</c>（四捨五入、不小於 0；docs/02 §4.3）。
+        /// 結果再交給 <see cref="EnemyAttackDamage"/> 扣玩家護甲。
+        /// </summary>
+        public static int MoveAttack(int baseAttack, float multiplier)
+        {
+            return Math.Max(0, RoundHalfUp(Math.Max(0, baseAttack) * Math.Max(0f, multiplier)));
+        }
+
+        /// <summary>
         /// 敵人打玩家：同一條公式；普通格擋先扣護甲再乘倍率、四捨五入且至少 1；完美格擋 0。
         /// </summary>
         public static int EnemyAttackDamage(int enemyAttack, int playerDefense, GuardResult guard, float normalBlockMultiplier)

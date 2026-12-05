@@ -134,9 +134,9 @@ namespace EdenFall.Combat
         }
 
         /// <inheritdoc />
-        public void ReceiveAttack(in AttackInfo info)
+        public bool ReceiveAttack(in AttackInfo info)
         {
-            if (!IsAlive || data == null) return;
+            if (!IsAlive || data == null) return false;
 
             bool fromBehind = info.Source != null && CombatDamageCalculator.IsBehind(info.Source.Root.position.x, transform.position.x, Facing);
             int effectiveDef = CombatDamageCalculator.EffectiveDefense(data.Defense, ArmorBroken, false);
@@ -156,13 +156,14 @@ namespace EdenFall.Combat
             if (Hp <= 0)
             {
                 Die();
-                return;
+                return true;
             }
 
             if (stun > 0f) Stun(stun);
             else if (!IsStunned) _hitstunLeft = hitstunDuration;
             if (info.Source != null) ApplyKnockback(info.Source.Root.position.x <= transform.position.x ? 1 : -1, hitstunDuration);
             Interrupted?.Invoke();
+            return true;
         }
 
         /// <inheritdoc />
