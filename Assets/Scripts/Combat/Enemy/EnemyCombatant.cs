@@ -142,16 +142,20 @@ namespace EdenFall.Combat
             int effectiveDef = CombatDamageCalculator.EffectiveDefense(data.Defense, ArmorBroken, false);
             int damage = CombatDamageCalculator.PlayerAttackDamage(info.Attack, effectiveDef, info.Heavy);
             float stun = 0f;
+            HeavyHitResolution heavy = default;
             if (info.Heavy)
             {
-                HeavyHitResolution heavy = CombatDamageCalculator.ResolveHeavyHit(data.Tier, fromBehind, ShieldRaised, ArmorBroken, data.BreakStunDuration);
+                heavy = CombatDamageCalculator.ResolveHeavyHit(data.Tier, fromBehind, ShieldRaised, ArmorBroken, data.BreakStunDuration);
                 if (heavy.BreaksArmor) ArmorBroken = true;
                 stun = heavy.StunDuration;
             }
 
             Hp = Mathf.Max(0, Hp - damage);
 #if UNITY_EDITOR || DEBUG
-            Debug.Log($"[EnemyCombatant] {data.DisplayName} 受到 {damage} 傷害{(info.Heavy ? "（蓄力）" : string.Empty)}{(ArmorBroken ? "［已破甲］" : string.Empty)}，HP {Hp}/{data.MaxHp}");
+            string heavyNote = info.Heavy
+                ? $"［{(fromBehind ? "背面" : "正面")}｜{(heavy.BlockedByShield ? "舉盾擋下" : heavy.BreaksArmor ? $"破甲＋暈眩 {stun:F1}s" : "無破甲")}］"
+                : string.Empty;
+            Debug.Log($"[EnemyCombatant] {data.DisplayName} 受到 {damage} 傷害{(info.Heavy ? "（蓄力）" : string.Empty)}{heavyNote}{(ArmorBroken ? "［已破甲］" : string.Empty)}，HP {Hp}/{data.MaxHp}");
 #endif
             if (Hp <= 0)
             {
