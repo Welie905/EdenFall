@@ -97,7 +97,7 @@
 
 ### 交付清單
 - **開工前提**：Boss 階段與招式表（[02](./02_COMBAT_AND_BALANCE.md) §4.3）、遠程敵人由哪一種敵人使用已定案（遠程機制確定要做；`SC006` 精英已定為非汽水系）。**已於 2026-12-05 全數定案**（附錄 B #13、#14a）。
-- `Combat/`：`EnemyTurnScheduler`（輪流發 Token ＋ `2.5s` 死鎖強制回收）、`BaseEnemyAI` 完整版 / `EliteEnemyAI`（舉盾擋正面蓄力、轉身延遲供繞背、紅光衝刺）、`EnemyProjectile2D`（遠程慢速可彈反）、`BossController`（汽水怪 Boss 階段調度）、`WaterValveMechanism`（`15.0s` CD / `8.0s` 淋濕）、`TelegraphController`（紅光預警）、`BattleCamera2D` 鏡頭震動。
+- `Combat/`：`EnemyTurnScheduler`（輪流發 Token ＋ `2.5s` 死鎖強制回收）、`BaseEnemyAI` 完整版 / `EliteEnemyAI`（舉盾擋正面蓄力、轉身延遲供繞背、紅光衝刺）、`EnemyProjectile2D`（遠程慢速可彈反）、`BossController`（汽水怪 Boss 階段調度）、`WaterValveMechanism`（`20.0s` CD / `8.0s` 淋濕；2026-12-05 由 15.0s 調整，見 [02](./02_COMBAT_AND_BALANCE.md) §5.1）、`TelegraphController`（紅光預警）、`BattleCamera2D` 鏡頭震動。
 - `UI/`：`PauseMenuController` 完整版（加入設定入口與退出桌面）、`SettingsMenuController`（音效 Master/BGM/SFX、顯示模式與 15 秒解析度確認、VSync/FPS 上限、PC 低中高畫質、按鍵一覽圖、螢幕震動開關、恢復預設）、`BattleHUDController`（血條、破甲/淋濕狀態、操作提示）、`EndingScreenController`（Boss 勝利結算畫面返回 `Title`）。
 - **Debug 測試面板（僅 `#if UNITY_EDITOR || DEBUG`）**：一鍵跳關、補滿投擲物/補品、無敵開關、顯示敵人破甲/淋濕倒數與攻擊 Token 狀態，供實機平衡調校。
 
@@ -139,7 +139,7 @@
 | 精英怪繞背 vs 蓄力破甲 | 精英正面舉盾會擋下蓄力重擊不破甲；必須繞背或抓空檔蓄力破甲 | [02](./02_COMBAT_AND_BALANCE.md) |
 | 完美格擋與遠程彈反 | `0.20s` 完美格擋 0 傷＋震退近戰敵；遠程投射物反彈回擊敵人 | [02](./02_COMBAT_AND_BALANCE.md) |
 | 紅光、緩衝與空中規則 | 紅光可用閃避或跳躍躲；後搖全鍵進 `0.15s` 緩衝；空中普攻落地取消 | [02](./02_COMBAT_AND_BALANCE.md) |
-| 閥門冷卻與隱藏裝備平衡 | 閥門冷卻調為 `15.0s` / 淋濕 `8.0s`；隱藏房裝備調為 `+3 攻 / +3 甲` | [02](./02_COMBAT_AND_BALANCE.md) |
+| 閥門冷卻與隱藏裝備平衡 | 閥門冷卻調為 `15.0s` / 淋濕 `8.0s`（2026-12-05 再調為冷卻 `20.0s`：15s 時雙閥門可永控）；隱藏房裝備調為 `+3 攻 / +3 甲` | [02](./02_COMBAT_AND_BALANCE.md) |
 | 暈眩秒數基準預設 | 普通 `2.0s`、精英 `1.0s`、投擲先制 `3.0s`（全開放 Inspector / SO 可調） | [02](./02_COMBAT_AND_BALANCE.md) |
 | 攝影機與 2D 管線方案 | Phase 0（Local 模式）安裝 Cinemachine 3 並建立 `Battle2D_Renderer` | [00](./00_ARCHITECTURE.md), [03](./03_ROADMAP_AND_GATES.md) |
 | 設定頁面範圍與細項 | 音效(Master/BGM/SFX) / 畫面(顯示/解析度15s確認/VSync/FPS上限/PC低中高畫質) / 操作(按鍵圖＋震動開關；改鍵列 P4 選做) | [00](./00_ARCHITECTURE.md) |

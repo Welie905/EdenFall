@@ -175,6 +175,7 @@ stateDiagram-v2
   | 二 | （整體） | 出招間隔縮短 `20%` | — | — | — |
 
   - 淋濕仍套用 §5.1 的移速 `−25%` 與前搖 `×0.75`；Boss 不吃暈眩與破甲（§4.2）。
+  - **Boss 霸體**（2026-12-05 定案）：一般攻擊與蓄力命中都照常扣血，但不硬直、不擊退、不中斷出招；只有**完美格擋拍擊**能打斷 Boss（短硬直）。避免淋濕窗口內連砍把 Boss 鎖死。HP 跨過 `150` 時立即中止目前招式並咆哮。
 
 ### 4.4 資源經濟（已定案，數值可於實機調整）
 
@@ -197,7 +198,9 @@ stateDiagram-v2
 
 ### 5.1 汽水工廠水閥門機制（修正永控漏洞）
 - 戰場配置至少 **2 個** 可擊破水管閥門。
-- 單一閥門擊破潑水後進入 **冷卻 `15.0s`**（確保雙閥門輪流敲擊仍存在乾/濕節奏交替，無法 100% 全程控制）。
+- 單一閥門擊破潑水後進入 **冷卻 `20.0s`**（確保雙閥門輪流敲擊仍存在乾/濕節奏交替，無法 100% 全程控制）。
+  - 2026-12-05 由 `15.0s` 調為 `20.0s`：`N` 個閥門完美輪流時，每個冷卻週期最多製造 `N × 8s` 淋濕；原值 `2 × 8 = 16 ≥ 15` 可以永控。改為 `20s` 後最高淋濕比例 `80%`（每 20 秒至少約 4 秒乾燥）。由 `ValveCoverage` 與 EditMode 模擬測試把關，新增閥門或改秒數時須保持 `閥門數 × 淋濕秒數 < 冷卻秒數`。
+  - 潑水只影響閥門「潑水範圍」內的敵人（`WaterValveMechanism` 的 `splashOffset` / `splashSize`），玩家需把 Boss 引到閥門附近；反彈的投射物命中閥門也會觸發潑水。
 - 潑水僅對【汽水系小怪】與【汽水怪 Boss】生效，賦予 **【淋濕 `8.0s`】** Debuff（重觸發重置倒數時間，不疊加；戰後清除）：
   - `EffectiveDef` 降低 `50%`
   - 移動速度降低 `25%`
@@ -221,7 +224,7 @@ stateDiagram-v2
 | `ChargeThreshold` | `0.25s` | `CombatStateMachine` | 長按 `LMB` 轉蓄力門檻（0 延遲先起輕擊） |
 | `InputBufferWindow` | `0.15s` | `CombatStateMachine` | 不可取消期間按鍵緩衝保留時間 |
 | `TurnTokenTimeout` | `2.50s` | `EnemyTurnScheduler` | 敵人佔用攻擊權超時回收秒數 |
-| `ValveCooldown` | `15.0s` | `WaterValveMechanism` | 單一水閥門重置冷卻 |
+| `ValveCooldown` | `20.0s` | `WaterValveMechanism` | 單一水閥門重置冷卻（2026-12-05 由 15.0 調整，見 §5.1） |
 | `WetDuration` | `8.0s` | `WaterValveMechanism` | 汽水系 / Boss 淋濕持續時間 |
 | `NormalBreakStunDuration` | `2.0s` | `EnemyData` | 普通小怪破甲暈眩秒數 |
 | `EliteBreakStunDuration` | `1.0s` | `EnemyData` | 精英怪破甲暈眩秒數（一般的一半） |
@@ -255,3 +258,9 @@ stateDiagram-v2
 | `DashTelegraphDuration` | `0.80s` | `EliteEnemyAI` / `TelegraphController` | 紅光衝刺預警（站定閃爍） |
 | `DashSpeed` / `DashDistance` / `DashRecovery` | `9.0 m/s` / `5.0 m` / `1.20s` | `EliteEnemyAI` | 紅光衝刺；後搖期間不轉身、不舉盾，是主要繞背時機 |
 | `DashCooldown` / `SlashesBeforeDash` | `4.0s` / `2` | `EliteEnemyAI` | 衝刺冷卻；距離 ≥ `3.5 m` 優先衝刺，近身連斬 2 次後也改衝刺（不使用亂數） |
+| `PhaseTwoHpThreshold` / `RoarDuration` / `PhaseTwoIntervalMultiplier` | `150` / `1.5s` / `0.8` | `BossController` | 轉階段門檻、咆哮秒數、第二階段出招間隔倍率 |
+| `AttackInterval` / `NormalMovesBeforeRed` | `1.2s` / `3` | `BossController` | 每招之間的間隔；一般招出滿 3 次後優先紅光招（不使用亂數） |
+| `SlamRange` / `SlamStartup` / `Active` / `Recovery` | `1.8 m` / `0.60s` / `0.15s` / `0.80s` | `BossController` | 拍擊（前搖淋濕時 ÷0.75） |
+| `SpitStartup` / `Recovery` / `Cooldown` / `SpitMaxRange` | `0.70s` / `0.70s` / `3.0s` / `9 m` | `BossController` | 汽水噴吐；第二階段 3 發扇形角度 `+12° / 0° / −12°` |
+| `ChargeTelegraph` / `Speed` / `Distance` / `Recovery` / `Cooldown` | `0.90s` / `8 m/s` / `6 m` / `1.40s` / `5.0s` | `BossController` / `TelegraphController` | 紅光衝撞；距離 `3～9 m` 優先衝撞 |
+| `BubbleTelegraph` / `Active` / `Recovery` / `Cooldown` / `MaxRange` | `1.00s` / `0.25s` / `1.20s` / `6.0s` / `8 m` | `BossController` / `TelegraphController` | 第二階段紅光氣泡爆裂；地面衝擊波寬 `16 m`、高 `0.6 m`，跳躍躲過 |

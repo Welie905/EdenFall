@@ -63,7 +63,7 @@ namespace EdenFall.Combat
                 case Phase.Startup:
                     FaceTarget();
                     BackOffWhileFiring();
-                    if (_phaseTime >= fireStartup)
+                    if (_phaseTime >= fireStartup * Self.StartupTimeScale) // 淋濕時前搖變慢
                     {
                         Fire();
                         EnterPhase(Phase.Recovery);

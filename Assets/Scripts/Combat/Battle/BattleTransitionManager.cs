@@ -111,7 +111,7 @@ namespace EdenFall.Combat
             }
 
             SpawnPlayer(arena, context);
-            SpawnEnemies(arena, ResolveEnemies(context), context.EncounterType == EncounterType.PlayerFirstStrike);
+            SpawnEnemies(arena, ResolveEnemies(context, arena), context.EncounterType == EncounterType.PlayerFirstStrike);
             if (arena.BattleCamera != null && _player != null) arena.BattleCamera.SetTarget(_player.transform);
 
             // 玩家或敵人生成失敗時戰鬥永遠無法結算（強制戰無法撤退），改以撤退結束，避免卡死。
@@ -137,12 +137,14 @@ namespace EdenFall.Combat
 
         // ------------------------------------------------------------------ 生成
 
-        private IReadOnlyList<EnemyData> ResolveEnemies(BattleContext context)
+        private IReadOnlyList<EnemyData> ResolveEnemies(BattleContext context, BattleArena arena)
         {
 #if UNITY_EDITOR || DEBUG
-            if (context.Enemies.Count == 0 && debugFallbackProfile != null)
+            // 直啟戰場：優先用該戰場指定的 Debug 編隊（例如 Battle_Boss 直接打 Boss），其次用通用 Debug 編隊。
+            BattleEncounterProfile fallback = arena.DebugEncounterProfile != null ? arena.DebugEncounterProfile : debugFallbackProfile;
+            if (context.Enemies.Count == 0 && fallback != null)
             {
-                context.WithProfile(debugFallbackProfile);
+                context.WithProfile(fallback);
             }
 #endif
             return context.Enemies;

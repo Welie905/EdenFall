@@ -27,18 +27,28 @@ namespace EdenFall.Combat
         [SerializeField, Tooltip("死亡後幾秒移除物件。")]
         private float despawnDelay = 0.6f;
 
+        [SerializeField, Tooltip("淋濕時的移速倍率（docs/02 §5.1：0.75 = 降低 25%）。只有汽水系與 Boss 會淋濕。")]
+        private float wetMoveSpeedMultiplier = 0.75f;
+
+        [SerializeField, Tooltip("淋濕時的攻擊前搖動畫速率（docs/02 §5.1：0.75；前搖時間 = 原時間 ÷ 速率）。")]
+        private float wetStartupRate = 0.75f;
+
         private Rigidbody2D _rb;
         private Collider2D[] _colliders;
         private float _stunLeft;
         private float _hitstunLeft;
         private float _knockbackLeft;
         private float _knockbackSpeed;
+        private WetStatus _wet;
 
         /// <summary>死亡時觸發。</summary>
         public event Action<EnemyCombatant> Died;
 
-        /// <summary>被攻擊命中或彈反時觸發（AI 用來中斷出招）。</summary>
+        /// <summary>被攻擊命中或彈反時觸發（AI 用來中斷出招）。Boss（霸體）被一般命中時不觸發。</summary>
         public event Action Interrupted;
+
+        /// <summary>淋濕狀態改變時觸發（true = 開始淋濕、false = 變乾）。重觸發重置倒數不會再次觸發。</summary>
+        public event Action<bool> WetChanged;
 
         /// <summary>敵人數值。</summary>
         public EnemyData Data => data;
@@ -54,6 +64,18 @@ namespace EdenFall.Combat
         public bool IsKnockedBack => _knockbackLeft > 0f;
         /// <summary>精英舉盾中（Phase 3 由 EliteEnemyAI 設定；Phase 2 恆為 false）。</summary>
         public bool ShieldRaised { get; set; }
+        /// <summary>是否淋濕中（docs/02 §5.1）。</summary>
+        public bool IsWet => Wet.IsWet;
+        /// <summary>淋濕剩餘秒數（0 = 乾燥）。</summary>
+        public float WetRemaining => Wet.Remaining;
+        /// <summary>前搖時間倍率（乾燥 1；淋濕 ÷0.75）：AI 計算出招前搖與紅光預警秒數時乘上此值。</summary>
+        public float StartupTimeScale => Wet.StartupTimeScale;
+        /// <summary>是否會淋濕（汽水系或 Boss）。</summary>
+        public bool CanGetWet => data != null && (data.IsSoda || data.Tier == EnemyTier.Boss);
+        /// <summary>霸體：Boss 被一般攻擊與蓄力命中時不硬直、不中斷出招（只有完美格擋能打斷）。</summary>
+        public bool HasSuperArmor => data != null && data.Tier == EnemyTier.Boss;
+
+        private WetStatus Wet => _wet ??= new WetStatus(wetMoveSpeedMultiplier, wetStartupRate);
 
         /// <inheritdoc />
         public CombatTeam Team => CombatTeam.Enemy;
@@ -81,6 +103,28 @@ namespace EdenFall.Combat
             ArmorBroken = false;
             _stunLeft = 0f;
             _hitstunLeft = 0f;
+            ClearWet();
+        }
+
+        /// <summary>
+        /// 施加【淋濕】<paramref name="duration"/> 秒（水閥門呼叫）：只對汽水系與 Boss 生效；重觸發重置倒數、不疊加。
+        /// 回傳是否生效。
+        /// </summary>
+        public bool ApplyWet(float duration)
+        {
+            if (!IsAlive || !CanGetWet || duration <= 0f) return false;
+            bool started = Wet.Apply(duration);
+#if UNITY_EDITOR || DEBUG
+            Debug.Log($"[Wet] {data.DisplayName} {(started ? "淋濕" : "淋濕重置")} {duration:F1}s（有效護甲 {CombatDamageCalculator.EffectiveDefense(data.Defense, ArmorBroken, true)}、移速 ×{Wet.MoveSpeedMultiplier:F2}、前搖 ×{Wet.StartupTimeScale:F2}；t={Time.time:F2}）");
+#endif
+            if (started) WetChanged?.Invoke(true);
+            return true;
+        }
+
+        /// <summary>立即清除淋濕（死亡、戰後）。</summary>
+        public void ClearWet()
+        {
+            if (_wet != null && _wet.Clear()) WetChanged?.Invoke(false);
         }
 
         /// <summary>設定面向（+1 右、-1 左），只翻轉 Visuals。</summary>
@@ -103,11 +147,11 @@ namespace EdenFall.Combat
             Interrupted?.Invoke();
         }
 
-        /// <summary>水平移動（AI 呼叫；暈眩、硬直、擊退中無效）。</summary>
+        /// <summary>水平移動（AI 呼叫；暈眩、硬直、擊退中無效）。淋濕中自動套用移速倍率。</summary>
         public void Move(float speed)
         {
             if (!CanAct || IsKnockedBack) return;
-            _rb.linearVelocity = new Vector2(speed, _rb.linearVelocity.y);
+            _rb.linearVelocity = new Vector2(speed * Wet.MoveSpeedMultiplier, _rb.linearVelocity.y);
         }
 
         /// <summary>是否可行動（存活且非暈眩／硬直）。</summary>
@@ -118,6 +162,13 @@ namespace EdenFall.Combat
             float dt = Time.deltaTime;
             if (_stunLeft > 0f) _stunLeft = Mathf.Max(0f, _stunLeft - dt);
             if (_hitstunLeft > 0f) _hitstunLeft = Mathf.Max(0f, _hitstunLeft - dt);
+            if (_wet != null && _wet.Tick(dt))
+            {
+#if UNITY_EDITOR || DEBUG
+                Debug.Log($"[Wet] {(data != null ? data.DisplayName : name)} 變乾（t={Time.time:F2}）");
+#endif
+                WetChanged?.Invoke(false);
+            }
         }
 
         private void FixedUpdate()
@@ -139,7 +190,7 @@ namespace EdenFall.Combat
             if (!IsAlive || data == null) return false;
 
             bool fromBehind = info.Source != null && CombatDamageCalculator.IsBehind(info.Source.Root.position.x, transform.position.x, Facing);
-            int effectiveDef = CombatDamageCalculator.EffectiveDefense(data.Defense, ArmorBroken, false);
+            int effectiveDef = CombatDamageCalculator.EffectiveDefense(data.Defense, ArmorBroken, IsWet);
             int damage = CombatDamageCalculator.PlayerAttackDamage(info.Attack, effectiveDef, info.Heavy);
             float stun = 0f;
             HeavyHitResolution heavy = default;
@@ -155,7 +206,7 @@ namespace EdenFall.Combat
             string heavyNote = info.Heavy
                 ? $"［{(fromBehind ? "背面" : "正面")}｜{(heavy.BlockedByShield ? "舉盾擋下" : heavy.BreaksArmor ? $"破甲＋暈眩 {stun:F1}s" : "無破甲")}］"
                 : string.Empty;
-            Debug.Log($"[EnemyCombatant] {data.DisplayName} 受到 {damage} 傷害{(info.Heavy ? "（蓄力）" : string.Empty)}{heavyNote}{(ArmorBroken ? "［已破甲］" : string.Empty)}，HP {Hp}/{data.MaxHp}");
+            Debug.Log($"[EnemyCombatant] {data.DisplayName} 受到 {damage} 傷害{(info.Heavy ? "（蓄力）" : string.Empty)}{heavyNote}{(ArmorBroken ? "［已破甲］" : string.Empty)}{(IsWet ? $"［淋濕 Def {effectiveDef}］" : string.Empty)}，HP {Hp}/{data.MaxHp}");
 #endif
             if (Hp <= 0)
             {
@@ -164,9 +215,9 @@ namespace EdenFall.Combat
             }
 
             if (stun > 0f) Stun(stun);
-            else if (!IsStunned) _hitstunLeft = hitstunDuration;
+            else if (!IsStunned && !HasSuperArmor) _hitstunLeft = hitstunDuration;
             if (info.Source != null) ApplyKnockback(info.Source.Root.position.x <= transform.position.x ? 1 : -1, hitstunDuration);
-            Interrupted?.Invoke();
+            if (!HasSuperArmor) Interrupted?.Invoke();
             return true;
         }
 
@@ -189,6 +240,7 @@ namespace EdenFall.Combat
 
         private void Die()
         {
+            ClearWet();
             _stunLeft = 0f;
             _hitstunLeft = 0f;
             _knockbackLeft = 0f;

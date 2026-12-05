@@ -64,4 +64,17 @@ namespace EdenFall.Core
         /// <summary>播放戰敗過場（顯示到結束後收起）。</summary>
         IEnumerator Play();
     }
+
+    /// <summary>
+    /// 通關結算畫面（由 UI 的 EndingScreenController 實作並註冊至 CoreServices；docs/00 §3 第 6 點）。
+    /// 最終戰（<see cref="BattleContext.IsFinalBattle"/>）勝利時，SceneFlowController 依序：卸載戰場 → 發布
+    /// <see cref="BattleEvents.BattleEnded"/>（Victory）→ 停放 3D 玩家 → 狀態切 <see cref="GameState.Ending"/> → 呼叫 <see cref="Show"/> → 淡入。
+    /// 全程不寫存檔。玩家確認後由實作呼叫 <see cref="SceneFlowController.ReturnToTitle"/>（Ending 狀態下可用）。
+    /// 尚未註冊實作時，SceneFlowController 會在數秒後自動返回標題（防卡死）。
+    /// </summary>
+    public interface IEndingScreen
+    {
+        /// <summary>顯示結算畫面；<paramref name="finalBattle"/> 為剛結束的最終戰載體（結算後已不在 BattleSession 中）。</summary>
+        void Show(BattleContext finalBattle);
+    }
 }
