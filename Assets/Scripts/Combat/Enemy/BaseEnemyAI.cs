@@ -61,7 +61,7 @@ namespace EdenFall.Combat
 
                 case Phase.Startup:
                     Self.Move(0f);
-                    if (_phaseTime >= attackStartup)
+                    if (_phaseTime >= attackStartup * Self.StartupTimeScale) // 淋濕時前搖變慢
                     {
                         EnterPhase(Phase.Active);
                         if (attackHitbox != null && Self.Data != null)

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace EdenFall.Combat
 {
     /// <summary>
-    /// 遠程慢速投射物（docs/02 §3）：水平直線飛行，以 OverlapCircle 查詢 Hurtbox2D。
+    /// 遠程慢速投射物（docs/02 §3）：直線飛行（預設水平；Boss 扇形噴吐可帶角度），以 OverlapCircle 查詢 Hurtbox2D。
     /// 命中玩家時：閃避中穿過繼續飛；普通格擋或受擊後消失；完美格擋時反彈回敵方方向，
     /// 改為打敵人並以原攻擊力計傷（傷害公式同玩家普攻，附帶敵人的一般受擊硬直）。
     /// 自身實作 <see cref="ICombatant"/>，讓玩家的完美格擋能透過 OnParried 通知反彈。
@@ -37,6 +37,7 @@ namespace EdenFall.Combat
         private readonly HashSet<ICombatant> _passedThrough = new HashSet<ICombatant>();
         private int _attack;
         private int _direction = 1;
+        private Vector2 _heading = Vector2.right;
         private float _currentSpeed;
         private float _age;
         private bool _launched;
@@ -64,8 +65,18 @@ namespace EdenFall.Combat
         /// <summary>發射：<paramref name="attack"/> 為已套用招式倍率的攻擊力，<paramref name="direction"/> 為 +1 右／-1 左。</summary>
         public void Launch(int attack, int direction)
         {
+            Launch(attack, new Vector2(direction >= 0 ? 1f : -1f, 0f));
+        }
+
+        /// <summary>
+        /// 以任意方向發射（Boss 扇形噴吐用）：<paramref name="heading"/> 會正規化；水平分量決定面向。
+        /// 完美格擋反彈時整個方向反轉。
+        /// </summary>
+        public void Launch(int attack, Vector2 heading)
+        {
             _attack = Mathf.Max(0, attack);
-            _direction = direction >= 0 ? 1 : -1;
+            _heading = heading.sqrMagnitude > 0.0001f ? heading.normalized : Vector2.right;
+            _direction = _heading.x >= 0f ? 1 : -1;
             _currentSpeed = speed;
             _age = 0f;
             Team = CombatTeam.Enemy;
@@ -78,7 +89,7 @@ namespace EdenFall.Combat
         {
             if (!_launched || _finished) return;
             float dt = Time.deltaTime;
-            transform.position += new Vector3(_direction * _currentSpeed * dt, 0f, 0f);
+            transform.position += (Vector3)(_heading * (_currentSpeed * dt));
             _age += dt;
             if (_age >= lifetime) Finish();
         }
@@ -126,6 +137,7 @@ namespace EdenFall.Combat
         {
             Team = CombatTeam.Player;
             _direction = -_direction;
+            _heading = -_heading;
             _currentSpeed = speed * Mathf.Max(0.1f, reflectSpeedMultiplier);
             _age = 0f;
             _passedThrough.Clear();

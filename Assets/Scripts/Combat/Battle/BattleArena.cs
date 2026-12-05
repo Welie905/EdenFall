@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using EdenFall.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -20,10 +21,15 @@ namespace EdenFall.Combat
         [SerializeField, Tooltip("2D 戰鬥相機。")]
         private BattleCamera2D battleCamera;
 
+        [SerializeField, Tooltip("直啟本戰場（Debug，BattleContext 沒有敵群）時使用的編隊；留空則用 BattleTransitionManager 的通用 Debug 編隊。僅 Editor／Development Build 生效。")]
+        private BattleEncounterProfile debugEncounterProfile;
+
         /// <summary>玩家出生點。</summary>
         public Transform PlayerSpawn => playerSpawn != null ? playerSpawn : transform;
         /// <summary>2D 戰鬥相機。</summary>
         public BattleCamera2D BattleCamera => battleCamera;
+        /// <summary>直啟本戰場時的 Debug 編隊（可為 null）。</summary>
+        public BattleEncounterProfile DebugEncounterProfile => debugEncounterProfile;
 
         /// <summary>第 <paramref name="index"/> 隻敵人的出生點（不足時沿用最後一個並錯開）。</summary>
         public Vector3 EnemySpawnPosition(int index)

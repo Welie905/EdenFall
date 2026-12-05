@@ -130,6 +130,27 @@ namespace EdenFall.Core
             StatsChanged?.Invoke();
         }
 
+#if UNITY_EDITOR || DEBUG
+        /// <summary>
+        /// Debug：把所有裝備標記為已取得（寫入 WorldStateRegistry，與實際拾取相同；只能加不能取消，開新局或讀檔即還原）。
+        /// 供 Boss 平衡驗證「滿裝 +3/+3」使用。
+        /// </summary>
+        public void DebugCollectAllEquipment()
+        {
+            if (_registry == null)
+            {
+                Debug.LogWarning("[PlayerStats] 找不到 WorldStateRegistry，無法套用 Debug 裝備。");
+                return;
+            }
+            foreach (EquipmentBonus bonus in equipmentBonuses)
+            {
+                if (bonus != null && !string.IsNullOrEmpty(bonus.persistentId)) _registry.Register(bonus.persistentId);
+            }
+            RecalculateEquipment();
+            Debug.Log($"[PlayerStats] Debug 取得全部裝備：Atk {Attack} / Def {Defense}");
+        }
+#endif
+
         /// <inheritdoc />
         public void ResetSession()
         {

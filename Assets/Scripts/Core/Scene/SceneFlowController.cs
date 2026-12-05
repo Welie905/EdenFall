@@ -22,6 +22,9 @@ namespace EdenFall.Core
         [SerializeField, Tooltip("2D 戰場場景名前綴（直啟判定用）。")]
         private string battleScenePrefix = "Battle_";
 
+        [SerializeField, Tooltip("最終戰勝利但沒有註冊結算畫面（IEndingScreen）時，停在 Ending 幾秒後自動返回標題（防卡死）。")]
+        private float endingFallbackDelay = 3f;
+
         private bool _busy;
         private Scene _battleScene;
 
@@ -258,8 +261,37 @@ namespace EdenFall.Core
             _battleScene = default;
             BattleEvents.RaiseBattleEnded(outcome, context);
             Session.End();
+            if (outcome == BattleOutcome.Victory && context != null && context.IsFinalBattle)
+            {
+                yield return EndingRoutine(context);
+                yield break;
+            }
             yield return FadeIn();
             State.TryChangeState(GameState.Exploration);
+        }
+
+        // 最終戰勝利（docs/00 §3 第 6 點、§6.1）：戰場已卸載；停放 3D 玩家、切 Ending（鎖 ESC 與存檔）後交給結算畫面。不寫存檔。
+        private IEnumerator EndingRoutine(BattleContext context)
+        {
+            SetAvatarParked(true);
+            State.TryChangeState(GameState.Ending);
+#if UNITY_EDITOR || DEBUG
+            Debug.Log("[SceneFlowController] 最終戰勝利 → Ending（不寫存檔）");
+#endif
+            if (CoreServices.TryGet(out IEndingScreen ending))
+            {
+                ending.Show(context);
+                yield return FadeIn();
+                yield break;
+            }
+
+            Debug.LogWarning($"[SceneFlowController] 沒有註冊 IEndingScreen（結算畫面尚未實作），{endingFallbackDelay:F0} 秒後自動返回標題。");
+            yield return FadeIn();
+            yield return new WaitForSecondsRealtime(Mathf.Max(0f, endingFallbackDelay));
+            if (State.CurrentState == GameState.Ending && State.TryChangeState(GameState.Transitioning))
+            {
+                yield return ReturnToTitleRoutine();
+            }
         }
 
         // ------------------------------------------------------------------ 共用步驟
