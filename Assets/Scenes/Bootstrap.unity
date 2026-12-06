@@ -1101,6 +1101,7 @@ GameObject:
   - component: {fileID: 116046742}
   - component: {fileID: 116046741}
   - component: {fileID: 116046740}
+  - component: {fileID: 116046744}
   m_Layer: 5
   m_Name: AudioTabButton
   m_TagString: Untagged
@@ -1232,6 +1233,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 116046738}
   m_CullTransparentMesh: 1
+--- !u!114 &116046744
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 116046738}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &121428222
 GameObject:
   m_ObjectHideFlags: 0
@@ -2143,6 +2158,7 @@ GameObject:
   - component: {fileID: 189625244}
   - component: {fileID: 189625243}
   - component: {fileID: 189625242}
+  - component: {fileID: 189625246}
   m_Layer: 5
   m_Name: CombatKeysButton
   m_TagString: Untagged
@@ -2274,6 +2290,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 189625240}
   m_CullTransparentMesh: 1
+--- !u!114 &189625246
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 189625240}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &190730387
 GameObject:
   m_ObjectHideFlags: 0
@@ -2512,6 +2542,7 @@ GameObject:
   - component: {fileID: 208585050}
   - component: {fileID: 208585049}
   - component: {fileID: 208585048}
+  - component: {fileID: 208585052}
   m_Layer: 5
   m_Name: ControlsTabButton
   m_TagString: Untagged
@@ -2643,6 +2674,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 208585046}
   m_CullTransparentMesh: 1
+--- !u!114 &208585052
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 208585046}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &212666699
 GameObject:
   m_ObjectHideFlags: 0
@@ -4320,6 +4365,7 @@ GameObject:
   - component: {fileID: 310279177}
   - component: {fileID: 310279176}
   - component: {fileID: 310279175}
+  - component: {fileID: 310279179}
   m_Layer: 5
   m_Name: ConfirmButton
   m_TagString: Untagged
@@ -4451,6 +4497,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 310279173}
   m_CullTransparentMesh: 1
+--- !u!114 &310279179
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 310279173}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &314549802
 GameObject:
   m_ObjectHideFlags: 0
@@ -4752,6 +4812,7 @@ GameObject:
   - component: {fileID: 325712494}
   - component: {fileID: 325712493}
   - component: {fileID: 325712492}
+  - component: {fileID: 325712496}
   m_Layer: 5
   m_Name: BackButton
   m_TagString: Untagged
@@ -4883,6 +4944,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 325712490}
   m_CullTransparentMesh: 1
+--- !u!114 &325712496
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 325712490}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &331551023
 GameObject:
   m_ObjectHideFlags: 0
@@ -5649,6 +5724,7 @@ GameObject:
   - component: {fileID: 437469815}
   - component: {fileID: 437469814}
   - component: {fileID: 437469813}
+  - component: {fileID: 437469817}
   m_Layer: 5
   m_Name: QuitButton
   m_TagString: Untagged
@@ -5780,6 +5856,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 437469811}
   m_CullTransparentMesh: 1
+--- !u!114 &437469817
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 437469811}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &447065285
 GameObject:
   m_ObjectHideFlags: 0
@@ -5793,6 +5883,7 @@ GameObject:
   - component: {fileID: 447065289}
   - component: {fileID: 447065288}
   - component: {fileID: 447065287}
+  - component: {fileID: 447065291}
   m_Layer: 5
   m_Name: QuitButton
   m_TagString: Untagged
@@ -5924,6 +6015,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 447065285}
   m_CullTransparentMesh: 1
+--- !u!114 &447065291
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 447065285}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &461531423
 GameObject:
   m_ObjectHideFlags: 0
@@ -6081,6 +6186,7 @@ GameObject:
   - component: {fileID: 468804196}
   - component: {fileID: 468804195}
   - component: {fileID: 468804194}
+  - component: {fileID: 468804198}
   m_Layer: 5
   m_Name: ManualSlotCard
   m_TagString: Untagged
@@ -6212,6 +6318,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 468804192}
   m_CullTransparentMesh: 1
+--- !u!114 &468804198
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 468804192}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &470134663
 GameObject:
   m_ObjectHideFlags: 0
@@ -6225,6 +6345,7 @@ GameObject:
   - component: {fileID: 470134667}
   - component: {fileID: 470134666}
   - component: {fileID: 470134665}
+  - component: {fileID: 470134669}
   m_Layer: 5
   m_Name: ExplorationKeysButton
   m_TagString: Untagged
@@ -6356,6 +6477,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 470134663}
   m_CullTransparentMesh: 1
+--- !u!114 &470134669
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 470134663}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &474731822
 GameObject:
   m_ObjectHideFlags: 0
@@ -8531,6 +8666,7 @@ GameObject:
   - component: {fileID: 580528012}
   - component: {fileID: 580528011}
   - component: {fileID: 580528010}
+  - component: {fileID: 580528014}
   m_Layer: 5
   m_Name: ResumeButton
   m_TagString: Untagged
@@ -8662,6 +8798,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 580528008}
   m_CullTransparentMesh: 1
+--- !u!114 &580528014
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 580528008}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &588417014
 GameObject:
   m_ObjectHideFlags: 0
@@ -11650,6 +11800,7 @@ GameObject:
   - component: {fileID: 837246238}
   - component: {fileID: 837246237}
   - component: {fileID: 837246236}
+  - component: {fileID: 837246240}
   m_Layer: 5
   m_Name: RetreatButton
   m_TagString: Untagged
@@ -11781,6 +11932,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 837246234}
   m_CullTransparentMesh: 1
+--- !u!114 &837246240
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 837246234}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &839837001
 GameObject:
   m_ObjectHideFlags: 0
@@ -13417,6 +13582,7 @@ GameObject:
   - component: {fileID: 947231896}
   - component: {fileID: 947231895}
   - component: {fileID: 947231894}
+  - component: {fileID: 947231898}
   m_Layer: 5
   m_Name: SaveButton
   m_TagString: Untagged
@@ -13548,6 +13714,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 947231892}
   m_CullTransparentMesh: 1
+--- !u!114 &947231898
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 947231892}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &970544935
 GameObject:
   m_ObjectHideFlags: 0
@@ -13869,6 +14049,7 @@ GameObject:
   - component: {fileID: 992144935}
   - component: {fileID: 992144934}
   - component: {fileID: 992144933}
+  - component: {fileID: 992144937}
   m_Layer: 5
   m_Name: SettingsButton
   m_TagString: Untagged
@@ -14000,6 +14181,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 992144931}
   m_CullTransparentMesh: 1
+--- !u!114 &992144937
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 992144931}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &999616354
 GameObject:
   m_ObjectHideFlags: 0
@@ -14013,6 +14208,7 @@ GameObject:
   - component: {fileID: 999616358}
   - component: {fileID: 999616357}
   - component: {fileID: 999616356}
+  - component: {fileID: 999616360}
   m_Layer: 5
   m_Name: ReturnToTitleButton
   m_TagString: Untagged
@@ -14144,6 +14340,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 999616354}
   m_CullTransparentMesh: 1
+--- !u!114 &999616360
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 999616354}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &1009457522
 GameObject:
   m_ObjectHideFlags: 0
@@ -14900,6 +15110,7 @@ GameObject:
   - component: {fileID: 1061696234}
   - component: {fileID: 1061696233}
   - component: {fileID: 1061696235}
+  - component: {fileID: 1061696238}
   m_Layer: 5
   m_Name: ChoiceButtonTemplate
   m_TagString: Untagged
@@ -15031,6 +15242,20 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1061696238
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1061696232}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &1061905835
 GameObject:
   m_ObjectHideFlags: 0
@@ -16599,6 +16824,7 @@ GameObject:
   - component: {fileID: 1245788405}
   - component: {fileID: 1245788404}
   - component: {fileID: 1245788403}
+  - component: {fileID: 1245788407}
   m_Layer: 5
   m_Name: AutoSlotCard
   m_TagString: Untagged
@@ -16730,6 +16956,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1245788401}
   m_CullTransparentMesh: 1
+--- !u!114 &1245788407
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1245788401}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &1248266005
 GameObject:
   m_ObjectHideFlags: 0
@@ -19620,6 +19860,7 @@ GameObject:
   - component: {fileID: 1504029942}
   - component: {fileID: 1504029941}
   - component: {fileID: 1504029940}
+  - component: {fileID: 1504029944}
   m_Layer: 5
   m_Name: CancelButton
   m_TagString: Untagged
@@ -19751,6 +19992,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1504029938}
   m_CullTransparentMesh: 1
+--- !u!114 &1504029944
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1504029938}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &1521725883
 GameObject:
   m_ObjectHideFlags: 0
@@ -22033,6 +22288,7 @@ GameObject:
   - component: {fileID: 1731690178}
   - component: {fileID: 1731690177}
   - component: {fileID: 1731690176}
+  - component: {fileID: 1731690180}
   m_Layer: 5
   m_Name: LoadButton
   m_TagString: Untagged
@@ -22164,6 +22420,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1731690174}
   m_CullTransparentMesh: 1
+--- !u!114 &1731690180
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1731690174}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &1732441986
 GameObject:
   m_ObjectHideFlags: 0
@@ -22753,6 +23023,7 @@ GameObject:
   - component: {fileID: 1787358436}
   - component: {fileID: 1787358435}
   - component: {fileID: 1787358434}
+  - component: {fileID: 1787358438}
   m_Layer: 5
   m_Name: TitleButton
   m_TagString: Untagged
@@ -22884,6 +23155,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1787358432}
   m_CullTransparentMesh: 1
+--- !u!114 &1787358438
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1787358432}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &1787555144
 GameObject:
   m_ObjectHideFlags: 0
@@ -23206,6 +23491,7 @@ GameObject:
   - component: {fileID: 1809826932}
   - component: {fileID: 1809826931}
   - component: {fileID: 1809826930}
+  - component: {fileID: 1809826934}
   m_Layer: 5
   m_Name: SaveButton
   m_TagString: Untagged
@@ -23337,6 +23623,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1809826928}
   m_CullTransparentMesh: 1
+--- !u!114 &1809826934
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1809826928}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &1832896778
 GameObject:
   m_ObjectHideFlags: 0
@@ -23777,6 +24077,7 @@ GameObject:
   - component: {fileID: 1877888084}
   - component: {fileID: 1877888083}
   - component: {fileID: 1877888082}
+  - component: {fileID: 1877888086}
   m_Layer: 5
   m_Name: RestoreDefaultsButton
   m_TagString: Untagged
@@ -23908,6 +24209,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1877888080}
   m_CullTransparentMesh: 1
+--- !u!114 &1877888086
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1877888080}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &1886660999
 GameObject:
   m_ObjectHideFlags: 0
@@ -26129,6 +26444,7 @@ GameObject:
   - component: {fileID: 2072863294}
   - component: {fileID: 2072863293}
   - component: {fileID: 2072863292}
+  - component: {fileID: 2072863296}
   m_Layer: 5
   m_Name: DisplayTabButton
   m_TagString: Untagged
@@ -26260,6 +26576,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2072863290}
   m_CullTransparentMesh: 1
+--- !u!114 &2072863296
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2072863290}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &2076286193
 GameObject:
   m_ObjectHideFlags: 0
@@ -26484,6 +26814,7 @@ GameObject:
   - component: {fileID: 2091429310}
   - component: {fileID: 2091429309}
   - component: {fileID: 2091429308}
+  - component: {fileID: 2091429312}
   m_Layer: 5
   m_Name: BackButton
   m_TagString: Untagged
@@ -26615,6 +26946,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2091429306}
   m_CullTransparentMesh: 1
+--- !u!114 &2091429312
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2091429306}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &2092840859
 GameObject:
   m_ObjectHideFlags: 0
