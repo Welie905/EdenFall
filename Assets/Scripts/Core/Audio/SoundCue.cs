@@ -1,0 +1,55 @@
+using UnityEngine;
+
+namespace EdenFall.Core
+{
+    /// <summary>
+    /// 一個音效事件的設定資產（例如 SFX_Parry_Perfect）：可放多個音檔隨機輪替，並調整音量、音高範圍、最短重播間隔與 2D／3D 比例。
+    /// 呼叫 <see cref="Play()"/> 即可播放；音檔欄位留空或 Bootstrap 沒有 <see cref="SfxPlayer"/> 時安靜略過。
+    /// </summary>
+    [CreateAssetMenu(menuName = "EdenFall/Audio/Sound Cue", fileName = "SFX_New")]
+    public sealed class SoundCue : ScriptableObject
+    {
+        [SerializeField, Tooltip("候選音檔；多於一個時每次隨機挑選，且不會連續播同一個。")]
+        private AudioClip[] clips = new AudioClip[0];
+
+        [SerializeField, Range(0f, 1f), Tooltip("音量（0～1，之後再經 SFX Mixer 群組與設定頁音量）。")]
+        private float volume = 1f;
+
+        [SerializeField, Range(0.1f, 3f), Tooltip("音高隨機下限（1 = 原音高）。")]
+        private float pitchMin = 1f;
+
+        [SerializeField, Range(0.1f, 3f), Tooltip("音高隨機上限（與下限相同則不隨機）。")]
+        private float pitchMax = 1f;
+
+        [SerializeField, Min(0f), Tooltip("同一音效的最短重播間隔（秒）；群戰同幀多次命中時避免疊音爆音。")]
+        private float minInterval = 0.05f;
+
+        [SerializeField, Range(0f, 1f), Tooltip("0 = 2D（不分左右遠近，戰鬥與 UI 用）；1 = 完全 3D 定位。")]
+        private float spatialBlend;
+
+        /// <summary>候選音檔。</summary>
+        public AudioClip[] Clips => clips;
+        /// <summary>音量（0～1）。</summary>
+        public float Volume => volume;
+        /// <summary>音高隨機下限。</summary>
+        public float PitchMin => pitchMin;
+        /// <summary>音高隨機上限。</summary>
+        public float PitchMax => pitchMax;
+        /// <summary>最短重播間隔（秒）。</summary>
+        public float MinInterval => minInterval;
+        /// <summary>2D／3D 比例。</summary>
+        public float SpatialBlend => spatialBlend;
+
+        /// <summary>播放（不指定位置）。</summary>
+        public void Play()
+        {
+            if (CoreServices.TryGet(out ISfxPlayer player)) player.Play(this, null);
+        }
+
+        /// <summary>在世界座標 <paramref name="position"/> 播放（僅 <see cref="SpatialBlend"/> 大於 0 時位置有意義）。</summary>
+        public void Play(Vector3 position)
+        {
+            if (CoreServices.TryGet(out ISfxPlayer player)) player.Play(this, position);
+        }
+    }
+}
