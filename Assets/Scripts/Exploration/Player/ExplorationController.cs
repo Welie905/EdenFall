@@ -51,6 +51,9 @@ namespace EdenFall.Exploration
         /// <summary>是否在世界中活動（未停放且未凍結）改變時觸發。</summary>
         public event Action<bool> ActiveInWorldChanged;
 
+        /// <summary>起跳生效（已在地面並施加起跳速度）時觸發，供音效使用。</summary>
+        public event Action Jumped;
+
         /// <inheritdoc />
         public Vector3 Position => _rb != null ? _rb.position : transform.position;
 
@@ -110,9 +113,11 @@ namespace EdenFall.Exploration
             Vector3 velocity = _rb.linearVelocity;
             velocity.x = direction.x * moveSpeed;
             velocity.z = direction.z * moveSpeed;
-            if (_jumpQueued && IsGrounded) velocity.y = jumpVelocity;
+            bool jumped = _jumpQueued && IsGrounded;
+            if (jumped) velocity.y = jumpVelocity;
             _jumpQueued = false;
             _rb.linearVelocity = velocity;
+            if (jumped) Jumped?.Invoke();
 
             if (direction.sqrMagnitude > 0.0001f)
             {

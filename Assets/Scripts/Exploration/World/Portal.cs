@@ -19,6 +19,15 @@ namespace EdenFall.Exploration
         [SerializeField, Tooltip("勾選：從此門出發抵達目標場景後寫入自動存檔（只勾正向那一側，例：Portal_D/E/F 往前）。")]
         private bool autosaveOnArrival;
 
+        /// <summary>任一傳送門的傳送請求被接受時觸發（傳送門的世界座標），供音效使用；被拒絕（傳送中、對話中等）時不觸發。</summary>
+        public static event System.Action<Vector3> TransitionStarted;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            TransitionStarted = null;
+        }
+
         private void OnTriggerEnter(Collider other)
         {
             if (!CoreServices.IsReady) return;
@@ -27,7 +36,10 @@ namespace EdenFall.Exploration
             if (!CoreServices.TryGet(out SceneFlowController flow)) return;
 
             // 狀態非 Exploration（傳送中、對話中等）時 SceneFlowController 會拒絕，不會重複觸發。
-            flow.RequestPortalTransition(targetSceneName, targetSpawnPointId, autosaveOnArrival);
+            if (flow.RequestPortalTransition(targetSceneName, targetSpawnPointId, autosaveOnArrival))
+            {
+                TransitionStarted?.Invoke(transform.position);
+            }
         }
 
         private void OnValidate()

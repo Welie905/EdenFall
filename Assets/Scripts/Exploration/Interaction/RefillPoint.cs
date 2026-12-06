@@ -21,6 +21,15 @@ namespace EdenFall.Exploration
         [SerializeField, Tooltip("補充後的提示文字。")]
         private string message = "投擲物已補滿";
 
+        /// <summary>任一補充點被使用時觸發（補充點的世界座標），供音效使用。</summary>
+        public static event System.Action<Vector3> Refilled;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            Refilled = null;
+        }
+
         /// <inheritdoc />
         public override void Interact(ExplorationController player)
         {
@@ -31,6 +40,7 @@ namespace EdenFall.Exploration
                 if (refillThrowables) inventory.RefillThrowables();
             }
             Notify(message);
+            Refilled?.Invoke(transform.position);
         }
     }
 }

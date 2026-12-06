@@ -23901,6 +23901,7 @@ GameObject:
   - component: {fileID: 1866146189}
   - component: {fileID: 1866146191}
   - component: {fileID: 1866146190}
+  - component: {fileID: 1866146193}
   m_Layer: 6
   m_Name: Player3DRoot
   m_TagString: Untagged
@@ -24064,6 +24065,29 @@ MonoBehaviour:
   interactableLayers:
     serializedVersion: 2
     m_Bits: 256
+--- !u!114 &1866146193
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1866146184}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 063308faaaafdcb43ba589743be534d2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.Exploration::EdenFall.Exploration.ExplorationSfxDriver
+  footstepCue: {fileID: 11400000, guid: 1a3847ffff860bb48977ba80686839a0, type: 2}
+  strideLength: 1.6
+  firstStepFraction: 0.5
+  minFootstepSpeed: 0.5
+  jumpCue: {fileID: 11400000, guid: 07e18886bcb76584b8cabbb8c192103c, type: 2}
+  landCue: {fileID: 11400000, guid: c1c6855e5289be64289db7328697944f, type: 2}
+  landingMinFallSpeed: 3
+  pickupCue: {fileID: 11400000, guid: 034c8b85134e17141962b1a5b368e7ee, type: 2}
+  refillCue: {fileID: 11400000, guid: 180c9e1f737628644af566b05720ad65, type: 2}
+  throwCue: {fileID: 11400000, guid: eb23f68ecb445f141926eabb2e055d8d, type: 2}
+  portalCue: {fileID: 11400000, guid: 11695dea03e55814bb6504fc1a4ebe2b, type: 2}
 --- !u!1 &1877888080
 GameObject:
   m_ObjectHideFlags: 0

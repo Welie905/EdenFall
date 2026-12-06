@@ -28,6 +28,15 @@ namespace EdenFall.Exploration
         private PersistentId _id;
         private bool _taken;
 
+        /// <summary>任一拾取物成功拾取時觸發（拾取物的世界座標），供音效使用；補品已滿而未拾取時不觸發。</summary>
+        public static event System.Action<Vector3> PickedUp;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            PickedUp = null;
+        }
+
         /// <inheritdoc />
         public override bool CanInteract => base.CanInteract && !_taken;
 
@@ -55,6 +64,7 @@ namespace EdenFall.Exploration
             _id.MarkCleared();
 
             Notify(grantedPotions < potions ? $"{pickupMessage}（{potionFullMessage}）" : pickupMessage);
+            PickedUp?.Invoke(transform.position);
             Destroy(gameObject);
         }
     }
