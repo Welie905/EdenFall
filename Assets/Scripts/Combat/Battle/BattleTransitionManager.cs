@@ -41,6 +41,7 @@ namespace EdenFall.Combat
         private BattleContext _context;
         private BattleOutcome _pendingOutcome;
         private float _pendingDelay = -1f;
+        private int _publishedTokenHolderId;
 
         private void Awake()
         {
@@ -216,6 +217,7 @@ namespace EdenFall.Combat
         private void Update()
         {
             _scheduler.Tick(Time.deltaTime);
+            PublishTokenHolder();
             if (_pendingDelay < 0f) return;
             _pendingDelay -= Time.deltaTime;
             if (_pendingDelay > 0f) return;
@@ -230,6 +232,15 @@ namespace EdenFall.Combat
                 _pendingDelay = -1f;
                 if (outcome == BattleOutcome.Victory) LootDropper.Grant(profile);
             }
+        }
+
+        // 攻擊權持有者變化時發布給 Debug 面板（正常歸還不會觸發調度器事件，所以每幀比對）。
+        private void PublishTokenHolder()
+        {
+            int holderId = _scheduler.Holder is Component c && c != null && c.TryGetComponent(out EnemyCombatant enemy) ? enemy.HudId : 0;
+            if (holderId == _publishedTokenHolderId) return;
+            _publishedTokenHolderId = holderId;
+            BattleEvents.RaiseAttackTokenChanged(holderId);
         }
 
         private void Clear()

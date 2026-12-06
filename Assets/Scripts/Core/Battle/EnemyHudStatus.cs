@@ -22,7 +22,7 @@ namespace EdenFall.Core
     public readonly struct EnemyHudStatus
     {
         /// <summary>建立快照。</summary>
-        public EnemyHudStatus(int enemyId, string displayName, EnemyTier tier, int hp, int maxHp, bool armorBroken, bool isWet, float wetRemaining)
+        public EnemyHudStatus(int enemyId, string displayName, EnemyTier tier, int hp, int maxHp, bool armorBroken, bool isWet, float wetRemaining, int effectiveDefense = -1)
         {
             EnemyId = enemyId;
             DisplayName = displayName ?? string.Empty;
@@ -32,6 +32,7 @@ namespace EdenFall.Core
             ArmorBroken = armorBroken;
             IsWet = isWet;
             WetRemaining = isWet ? wetRemaining : 0f;
+            EffectiveDefense = effectiveDefense;
         }
 
         /// <summary>本次執行期內唯一的敵人編號（區分同場多隻敵人）。</summary>
@@ -50,6 +51,8 @@ namespace EdenFall.Core
         public bool IsWet { get; }
         /// <summary>發布當下的淋濕剩餘秒數（乾燥為 0）。</summary>
         public float WetRemaining { get; }
+        /// <summary>發布當下的有效護甲（已套用破甲與淋濕；-1 = 未提供）。Debug 面板使用。</summary>
+        public int EffectiveDefense { get; }
         /// <summary>是否存活。</summary>
         public bool IsAlive => Hp > 0;
         /// <summary>是否為 Boss。</summary>

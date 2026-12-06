@@ -29,6 +29,7 @@ namespace EdenFall.Core
         private int _equipAttack;
         private int _equipDefense;
         private WorldStateRegistry _registry;
+        private bool _debugInvincible;
 
         /// <summary>HP 變化時觸發（目前 HP, 最大 HP）。</summary>
         public event Action<int, int> HpChanged;
@@ -83,9 +84,21 @@ namespace EdenFall.Core
             if (amount > 0) SetHp(_hp + amount);
         }
 
-        /// <summary>扣除 HP。</summary>
+        /// <summary>Debug 無敵（Debug 面板切換）：開啟時 <see cref="TakeDamage"/> 不扣血。發行版恆為 false。</summary>
+        public bool DebugInvincible
+        {
+            get => _debugInvincible;
+#if UNITY_EDITOR || DEBUG
+            set => _debugInvincible = value;
+#else
+            set { }
+#endif
+        }
+
+        /// <summary>扣除 HP（<see cref="DebugInvincible"/> 開啟時忽略）。</summary>
         public void TakeDamage(int amount)
         {
+            if (_debugInvincible) return;
             if (amount > 0) SetHp(_hp - amount);
         }
 
