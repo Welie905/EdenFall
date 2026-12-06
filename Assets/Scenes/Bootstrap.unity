@@ -24260,6 +24260,69 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1914552572
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1914552575}
+  - component: {fileID: 1914552574}
+  - component: {fileID: 1914552573}
+  m_Layer: 0
+  m_Name: SfxPlayer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1914552573
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1914552572}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 01249dcb729aaa2459ad6af8df158bf1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.Core::EdenFall.Core.BattleStingerSfx
+  battleStartCue: {fileID: 11400000, guid: 18e22331394943140b1b7a3956fdecf2, type: 2}
+  victoryCue: {fileID: 11400000, guid: 0467c30711e65ad408c5d2121ea2f934, type: 2}
+  defeatCue: {fileID: 11400000, guid: 4841467fb286dc24c8beadd3c7b8a330, type: 2}
+  retreatCue: {fileID: 11400000, guid: 3bca9a1c02c2bd54bb9fadb80affca7b, type: 2}
+--- !u!114 &1914552574
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1914552572}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: daaf0b36a612016488a8f243173ebfa0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.Core::EdenFall.Core.SfxPlayer
+  sfxGroup: {fileID: -226227539549077403, guid: 7568381955f69ee499f7c33f0cdb2774, type: 2}
+  voiceCount: 12
+--- !u!4 &1914552575
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1914552572}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1924515386
 GameObject:
   m_ObjectHideFlags: 0
@@ -26929,3 +26992,4 @@ SceneRoots:
   - {fileID: 1937077756}
   - {fileID: 173922121}
   - {fileID: 1625982879}
+  - {fileID: 1914552575}

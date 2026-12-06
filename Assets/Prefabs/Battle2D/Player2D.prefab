@@ -1043,6 +1043,8 @@ GameObject:
   - component: {fileID: 2180594216953965255}
   - component: {fileID: 2346021446292975332}
   - component: {fileID: 1220809363662214914}
+  - component: {fileID: 7170290767230356808}
+  - component: {fileID: 9143928084095001640}
   m_Layer: 11
   m_Name: Player2D
   m_TagString: Untagged
@@ -1258,3 +1260,44 @@ MonoBehaviour:
   bossRoarShake:
     amplitude: 0.3
     duration: 1
+--- !u!114 &7170290767230356808
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8906520182961340142}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58151c47537553c4fbe65e2505a21038, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.Combat::EdenFall.Combat.PlayerCombatSfxDriver
+  lightAttackCue: {fileID: 11400000, guid: ce0baa3dcd7c6b34ba70bfcf58bde618, type: 2}
+  airAttackCue: {fileID: 11400000, guid: 247016f6d2d27234eafe3d7c974d4fe9, type: 2}
+  heavyAttackCue: {fileID: 11400000, guid: 83c462b9970a9ba4d812b3fabf765b4d, type: 2}
+  jumpCue: {fileID: 11400000, guid: 7a2577d62f22dc14aadb2940e40e2faa, type: 2}
+  dodgeCue: {fileID: 11400000, guid: acdac97d5b9b4e54d88b3a5aa67eef8d, type: 2}
+  blockCue: {fileID: 11400000, guid: dc484ebeb26bca74abf3e25e20d5f38c, type: 2}
+  parryCue: {fileID: 11400000, guid: 072da9068b4cc0544bf61eca8bec370a, type: 2}
+  hurtCue: {fileID: 11400000, guid: ac6fdaa65ad5718439f704044bf5f536, type: 2}
+  healCompletedCue: {fileID: 11400000, guid: 05c25411fca6ba2468d689b3bcba5b14, type: 2}
+  healInterruptedCue: {fileID: 11400000, guid: 81f9d36e8b3bef246b605faf78381ef9, type: 2}
+  defeatedCue: {fileID: 11400000, guid: a78258314b8dd0944913283960116335, type: 2}
+--- !u!114 &9143928084095001640
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8906520182961340142}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea9ab5a7a63d94f4e87c44900a526b06, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.Combat::EdenFall.Combat.EnemyCombatSfxDriver
+  hurtCue: {fileID: 11400000, guid: 1619e02f4ff447b4abefa5d4c36a1c66, type: 2}
+  armorBreakCue: {fileID: 11400000, guid: de64e92c16dbeed4884e17c1c508dada, type: 2}
+  wetCue: {fileID: 11400000, guid: b69ecec61992ebf498c5408b56027882, type: 2}
+  deathCue: {fileID: 11400000, guid: 337d6f10b1e671446aa14d8f5e2a0405, type: 2}
+  bossDeathCue: {fileID: 11400000, guid: 86972c946cf9cb343968e2d0f27bd334, type: 2}
+  bossRoarCue: {fileID: 11400000, guid: cf62ae6265223d045a458fabd24121a7, type: 2}
