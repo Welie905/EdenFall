@@ -398,7 +398,7 @@ flowchart LR
 
 1. **目標平台與編譯後端**：
    - 目標平台：**Windows 64-bit (`StandaloneWindows64`)**。
-   - 編譯後端：開發與日常測試期使用 **Mono**（加快編譯週期）；最終發行版（Release Build）切換為 **IL2CPP**（防止 C# 反編譯且提升執行效能），並配置 `link.xml` 或 `[Preserve]` 保護 `SaveData` / `SettingsData` 之 JSON 序列化欄位不被 `Managed Stripping` 裁切。
+   - 編譯後端：開發、日常測試與各階段發行版一律使用 **Mono**（2026-12-06 決定：建置快、與編輯器行為一致、免安裝 C++ 工具鏈；本專案效能瓶頸預期在 GPU 渲染而非 C# 腳本）。**IL2CPP 保留為專題末期 final version 的選項**：屆時須先安裝 MSVC（Build Tools for Visual Studio 2022 的「使用 C++ 的桌面開發」）與 Windows SDK，並配置 `link.xml` 或 `[Preserve]` 保護 `SaveData` / `SettingsData` 之 JSON 序列化欄位不被 `Managed Stripping` 裁切，切換後必須以 IL2CPP 執行檔重新完整通關一次。
 2. **Build Settings 場景清單與冷啟動入口**：
    - **`Build Index 0` 固定為 `Bootstrap`**（冷啟動時由 `GameBootstrap` 檢查非 Editor 直啟後，自動載入 `Title` 場景）。
    - 正式打包前必須從 Build Settings 移除 `SampleScene` 與 `Battle_Test` 等測試場景。
