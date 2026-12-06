@@ -7,7 +7,7 @@ using Debug = UnityEngine.Debug;
 namespace EdenFall.Dialogue
 {
     /// <summary>
-    /// Phase 4 完整分支對話服務（Bootstrap 常駐，實作 <see cref="IDialogueService"/>），整個替換 PlaceholderDialogueService，
+    /// Phase 4 完整分支對話服務（Bootstrap 常駐，實作 <see cref="IDialogueService"/>），整個替換 Phase 2 的佔位實作（已移除），
     /// 呼叫端不需修改。職責只有「接線」：播放規則在 <see cref="DialogueRunner"/>、條件判定在 <see cref="IDialogueConditionEvaluator"/>、
     /// 資料指令在 <see cref="DialogueCommandExecutor"/>、畫面在 <see cref="DialogueViewBase"/>，各自可單獨替換。
     /// 流程：開始時切 Dialogue 狀態（UI Map，鎖探索與 ESC）；推進鍵在逐字中先顯示整句、否則下一句；有選項時等玩家選擇；

@@ -39,7 +39,7 @@ namespace EdenFall.Core
     }
 
     /// <summary>
-    /// 對話服務介面（跨模組溝通管道之一）。Phase 2 由 PlaceholderDialogueService 實作，Phase 4 換成 DialogueModule，
+    /// 對話服務介面（跨模組溝通管道之一）。Phase 2 為佔位實作（已移除），Phase 4 換成 DialogueModule，
     /// 呼叫端不需修改。實作負責：開始時切 <see cref="GameState.Dialogue"/>、播完時執行 <see cref="DialogueData"/> 的資料指令、
     /// 發布 <see cref="DialogueEnded"/>，若狀態仍是 Dialogue 再切回 Exploration（訂閱端可能已在事件內切去開戰）。
     /// </summary>

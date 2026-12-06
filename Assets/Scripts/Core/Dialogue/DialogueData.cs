@@ -122,7 +122,7 @@ namespace EdenFall.Core
 
     /// <summary>
     /// 對話內容資料（docs/01_WORLD_AND_FLOW.md §6）：台詞、說話者、結束時的資料指令與結果代碼。
-    /// Placeholder（Phase 2）與 DialogueModule（Phase 4）共用此格式；分支結構以新增欄位擴充（選項、條件、跳轉），
+    /// Phase 2 佔位實作（已移除）與 DialogueModule（Phase 4）共用此格式；分支結構以新增欄位擴充（選項、條件、跳轉），
     /// 不改既有欄位意義，只填台詞的舊資產照原樣線性播放。
     /// </summary>
     [CreateAssetMenu(fileName = "Dialogue_", menuName = "EdenFall/Dialogue Data")]
