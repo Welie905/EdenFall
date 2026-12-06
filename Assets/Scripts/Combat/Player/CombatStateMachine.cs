@@ -32,6 +32,9 @@ namespace EdenFall.Combat
         /// <summary>戰敗（HP 歸零）時觸發一次。</summary>
         public event Action Defeated;
 
+        /// <summary>被攻擊且有效（彈反、格擋或受擊）時觸發，供鏡頭震動等表現層使用。</summary>
+        public event Action<HitOutcome, AttackInfo> HitResolved;
+
         /// <summary>純邏輯狀態機（唯讀查詢用）。</summary>
         public PlayerCombatBrain Brain => _brain;
 
@@ -117,6 +120,7 @@ namespace EdenFall.Combat
             if (!IsAlive) return false;
             HitOutcome outcome = _brain.ReceiveHit(info.Unblockable);
             if (outcome == HitOutcome.Ignored) return false;
+            HitResolved?.Invoke(outcome, info);
 
             int defense = _stats != null ? _stats.Defense : 0;
             GuardResult guard = outcome == HitOutcome.Parried ? GuardResult.PerfectBlock

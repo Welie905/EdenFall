@@ -4,9 +4,10 @@ using UnityEngine;
 namespace EdenFall.UI
 {
     /// <summary>
-    /// ESC 暫停選單（常駐 Canvas）：繼續／手動存檔（僅探索暫停）／戰鬥撤退（僅戰鬥暫停，強制戰反灰）／讀取存檔／返回標題。
-    /// 狀態進入 Paused 時顯示、離開時隱藏並清掉子面板。ESC 依序關閉彈窗 → 存檔面板 → 恢復遊戲。
-    /// 撤退經 <see cref="BattleEvents.RaiseRetreatRequested"/> 發布，不直接呼叫 Combat。Phase 3 加入設定與退出桌面。
+    /// ESC 暫停選單（常駐 Canvas）：繼續／手動存檔（僅探索暫停）／戰鬥撤退（僅戰鬥暫停，強制戰反灰）／讀取存檔／
+    /// 系統設定／返回標題／退出至桌面。
+    /// 狀態進入 Paused 時顯示、離開時隱藏並清掉子面板。ESC 依序關閉彈窗 → 設定面板 → 存檔面板 → 恢復遊戲。
+    /// 撤退經 <see cref="BattleEvents.RaiseRetreatRequested"/> 發布，不直接呼叫 Combat。
     /// </summary>
     [RequireComponent(typeof(CanvasGroup))]
     public sealed class PauseMenuController : MonoBehaviour
@@ -31,6 +32,18 @@ namespace EdenFall.UI
 
         [SerializeField, Tooltip("返回標題按鈕。")]
         private UnityEngine.UI.Button titleButton;
+
+        [SerializeField, Tooltip("系統設定按鈕。")]
+        private UnityEngine.UI.Button settingsButton;
+
+        [SerializeField, Tooltip("退出至桌面按鈕。")]
+        private UnityEngine.UI.Button quitButton;
+
+        [SerializeField, Tooltip("退出至桌面前的確認訊息。")]
+        private string quitConfirmMessage = "未存檔的進度將會遺失，確定要退出遊戲嗎？";
+
+        [SerializeField, Tooltip("共用設定面板（常駐）。")]
+        private SettingsMenuController settingsPanel;
 
         [SerializeField, Tooltip("存檔選擇面板（常駐）。")]
         private LoadSavePanel loadPanel;
@@ -68,6 +81,8 @@ namespace EdenFall.UI
             if (retreatButton != null) retreatButton.onClick.AddListener(HandleRetreat);
             if (loadButton != null) loadButton.onClick.AddListener(HandleLoad);
             if (titleButton != null) titleButton.onClick.AddListener(HandleReturnToTitle);
+            if (settingsButton != null) settingsButton.onClick.AddListener(HandleSettings);
+            if (quitButton != null) quitButton.onClick.AddListener(HandleQuit);
         }
 
         private void Start()
@@ -120,6 +135,7 @@ namespace EdenFall.UI
         private void Hide()
         {
             if (confirmDialog != null && confirmDialog.IsOpen) confirmDialog.Close();
+            if (settingsPanel != null && settingsPanel.IsOpen) settingsPanel.ForceClose();
             if (loadPanel != null && loadPanel.IsOpen) loadPanel.Hide();
             UIVisibility.SetVisible(_group, false);
         }
@@ -182,11 +198,41 @@ namespace EdenFall.UI
             confirmDialog.Show(titleConfirmMessage, () => _flow.ReturnToTitle(), () => UIVisibility.Select(titleButton));
         }
 
-        // ESC：關最上層彈窗 → 關存檔面板 → 恢復遊戲。
+        private void HandleSettings()
+        {
+            if (!IsInteractive || settingsPanel == null) return;
+            settingsPanel.Open(() => UIVisibility.Select(settingsButton));
+        }
+
+        private void HandleQuit()
+        {
+            if (!IsInteractive) return;
+            if (confirmDialog == null)
+            {
+                QuitToDesktop();
+                return;
+            }
+            confirmDialog.Show(quitConfirmMessage, QuitToDesktop, () => UIVisibility.Select(quitButton));
+        }
+
+        private static void QuitToDesktop()
+        {
+#if UNITY_EDITOR || DEBUG
+            Debug.Log("[PauseMenu] 退出至桌面（不自動存檔）");
+#endif
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.ExitPlaymode();
+#else
+            Application.Quit();
+#endif
+        }
+
+        // ESC：關最上層彈窗 → 關設定面板 → 關存檔面板 → 恢復遊戲。
         private void HandleCancel()
         {
             if (_state == null || _state.CurrentState != GameState.Paused || _flow.IsBusy) return;
             if (confirmDialog != null && confirmDialog.IsOpen) confirmDialog.Cancel();
+            else if (settingsPanel != null && settingsPanel.IsOpen) settingsPanel.RequestClose();
             else if (loadPanel != null && loadPanel.IsOpen) loadPanel.Close();
             else _state.TryResume();
         }

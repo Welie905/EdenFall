@@ -3,7 +3,7 @@ using UnityEngine;
 namespace EdenFall.Combat
 {
     /// <summary>
-    /// 2D 戰鬥相機（Phase 2，不含震動）。
+    /// 2D 戰鬥相機（Phase 2；Phase 3 加入 <see cref="Shake"/> 鏡頭震動，由 <see cref="CameraShakeDriver"/> 觸發）。
     /// 預設「整場入鏡」：依目前畫面比例放大正交尺寸，讓場地左右邊界（＋邊距）完整入鏡、畫面底部對齊地面，
     /// 場地牆即是鏡頭邊界，玩家與敵人都不會離開視野；關閉時改為水平跟隨玩家並夾在場地邊界內。
     /// Renderer Index 1（Battle2D_Renderer）與 Culling Mask 在場景的 Camera 上設定；Tag 需為 MainCamera，
@@ -34,6 +34,8 @@ namespace EdenFall.Combat
         private Transform _target;
         private float _velocityX;
         private float _baseOrthoSize;
+        private readonly CameraShakeEnvelope _shake = new CameraShakeEnvelope();
+        private Vector3 _shakeOffset;
 
         private void Awake()
         {
@@ -55,18 +57,33 @@ namespace EdenFall.Combat
             SnapToTarget();
         }
 
+        /// <summary>觸發鏡頭震動（是否允許震動由呼叫端依設定判斷）。</summary>
+        /// <param name="amplitude">最大位移（世界單位）。</param>
+        /// <param name="duration">持續秒數（受 timeScale 影響，暫停時凍結）。</param>
+        public void Shake(float amplitude, float duration)
+        {
+            _shake.Add(amplitude, duration);
+        }
+
         private void LateUpdate()
         {
+            // 先拿掉上一幀的震動位移，跟隨與構圖都以未震動的位置計算。
+            transform.position -= _shakeOffset;
             // 每幀重算，視窗縮放或切換解析度時邊界仍與鏡頭一致。
             ApplyFraming();
             Vector3 p = transform.position;
             float targetX = _target != null ? _target.position.x : p.x;
             p.x = Mathf.SmoothDamp(p.x, ClampX(targetX), ref _velocityX, smoothTime, Mathf.Infinity, Time.deltaTime);
             transform.position = p;
+            float amplitude = _shake.Tick(Time.deltaTime);
+            _shakeOffset = amplitude > 0f ? (Vector3)(Random.insideUnitCircle * amplitude) : Vector3.zero;
+            transform.position += _shakeOffset;
         }
 
         private void SnapToTarget()
         {
+            transform.position -= _shakeOffset;
+            _shakeOffset = Vector3.zero;
             Vector3 p = transform.position;
             p.x = ClampX(_target != null ? _target.position.x : p.x);
             transform.position = p;

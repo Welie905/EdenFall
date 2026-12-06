@@ -71,6 +71,12 @@ namespace EdenFall.UI
             UIVisibility.Select(confirmButton);
         }
 
+        /// <summary>開啟中更新訊息文字（例：倒數秒數）。</summary>
+        public void SetMessage(string message)
+        {
+            if (IsOpen && messageText != null) messageText.text = message;
+        }
+
         /// <summary>取消並關閉（ESC 或取消按鈕）。訊息模式下等同按下唯一按鈕。</summary>
         public void Cancel()
         {

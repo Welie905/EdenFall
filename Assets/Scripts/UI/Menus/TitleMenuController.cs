@@ -4,8 +4,8 @@ using UnityEngine;
 namespace EdenFall.UI
 {
     /// <summary>
-    /// 標題畫面（放在 Title 場景）：開始新遊戲／繼續（saveRevision 較新者）／讀取存檔／系統設定（Phase 3 前反灰）／退出。
-    /// 存檔面板與確認彈窗使用 Bootstrap 常駐實例（經 CoreServices 取得）。
+    /// 標題畫面（放在 Title 場景）：開始新遊戲／繼續（saveRevision 較新者）／讀取存檔／系統設定／退出。
+    /// 存檔面板、設定面板與確認彈窗使用 Bootstrap 常駐實例（經 CoreServices 取得）。
     /// </summary>
     public sealed class TitleMenuController : MonoBehaviour
     {
@@ -18,7 +18,7 @@ namespace EdenFall.UI
         [SerializeField, Tooltip("讀取存檔按鈕（無存檔時反灰）。")]
         private UnityEngine.UI.Button loadButton;
 
-        [SerializeField, Tooltip("系統設定按鈕（Phase 3 前反灰）。")]
+        [SerializeField, Tooltip("系統設定按鈕（開啟 Bootstrap 常駐的共用設定面板）。")]
         private UnityEngine.UI.Button settingsButton;
 
         [SerializeField, Tooltip("退出遊戲按鈕。")]
@@ -36,6 +36,7 @@ namespace EdenFall.UI
         private InputReader _input;
         private ConfirmDialog _confirm;
         private LoadSavePanel _loadPanel;
+        private SettingsMenuController _settingsPanel;
 
         private void Awake()
         {
@@ -43,8 +44,7 @@ namespace EdenFall.UI
             if (continueButton != null) continueButton.onClick.AddListener(HandleContinue);
             if (loadButton != null) loadButton.onClick.AddListener(HandleLoad);
             if (quitButton != null) quitButton.onClick.AddListener(HandleQuit);
-            // 設定面板於 Phase 3 實作，先反灰。
-            if (settingsButton != null) settingsButton.interactable = false;
+            if (settingsButton != null) settingsButton.onClick.AddListener(HandleSettings);
         }
 
         private void Start()
@@ -66,6 +66,8 @@ namespace EdenFall.UI
             _flow = CoreServices.Get<SceneFlowController>();
             CoreServices.TryGet(out _confirm);
             CoreServices.TryGet(out _loadPanel);
+            CoreServices.TryGet(out _settingsPanel);
+            if (settingsButton != null) settingsButton.interactable = _settingsPanel != null;
             if (CoreServices.TryGet(out _input)) _input.UICancelPressed += HandleCancel;
             _state.StateChanged += HandleStateChanged;
             RefreshButtons();
@@ -114,6 +116,12 @@ namespace EdenFall.UI
             _loadPanel.Open((slot, data) => _flow.LoadGame(data), () => UIVisibility.Select(loadButton));
         }
 
+        private void HandleSettings()
+        {
+            if (!IsInteractive || _settingsPanel == null) return;
+            _settingsPanel.Open(() => UIVisibility.Select(settingsButton));
+        }
+
         private void HandleQuit()
         {
             if (!IsInteractive) return;
@@ -129,6 +137,7 @@ namespace EdenFall.UI
         {
             if (_state == null || _state.CurrentState != GameState.Title) return;
             if (_confirm != null && _confirm.IsOpen) _confirm.Cancel();
+            else if (_settingsPanel != null && _settingsPanel.IsOpen) _settingsPanel.RequestClose();
             else if (_loadPanel != null && _loadPanel.IsOpen) _loadPanel.Close();
         }
 
