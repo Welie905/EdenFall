@@ -119,7 +119,7 @@
 - 完整 3D/2D 音效、打擊回饋與數值微調定版。
 
 ### Phase 4 驗收閘門
-- [ ] `IDialogueService` 替換過程無需修改 `Exploration`、`Combat`、`Core` 任一行業務邏輯；Phase 2 建立的 `DialogueData` 內容資產不需重做即可在 `DialogueModule` 播放。
+- [x] `IDialogueService` 替換過程無需修改 `Exploration`、`Combat`、`Core` 任一行業務邏輯；Phase 2 建立的 `DialogueData` 內容資產不需重做即可在 `DialogueModule` 播放。（2026-12-06 實機驗證：`Exploration`／`Combat` 零改動；`Core` 只做格式擴充（`DialogueData` 新增分支欄位、`DialogueResult` 新增可指定結果代碼的建構子），介面不變；既有 8 份對話資產經 EditMode 測試逐句比對一致，並實機走完 `SC003` 換證、`SC004` 交證開戰、戰敗後重新觸發組長戰）
 - [ ] **Release `.exe` 實機通關驗證**：從獨立匯出的 Windows 64-bit IL2CPP 執行檔（非唯讀或需提權路徑下執行）由 `Bootstrap` → `Title` 新開遊戲一路破關擊敗 `SC007_BossChamber` 並返回 `Title`，全程無軟鎖、存讀檔正常、Debug 熱鍵已完全剝離。
 
 ---
