@@ -1042,6 +1042,7 @@ GameObject:
   - component: {fileID: 8623411682244415841}
   - component: {fileID: 2180594216953965255}
   - component: {fileID: 2346021446292975332}
+  - component: {fileID: 1220809363662214914}
   m_Layer: 11
   m_Name: Player2D
   m_TagString: Untagged
@@ -1231,3 +1232,29 @@ MonoBehaviour:
   hitstunCue: {fileID: 3188749931173153379}
   openingStaggerCue: {fileID: 3058693248167901240}
   logStateChanges: 1
+--- !u!114 &1220809363662214914
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8906520182961340142}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c69f4be9905e6d459ce6fea50e8ecc3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.Combat::EdenFall.Combat.CameraShakeDriver
+  battleCamera: {fileID: 0}
+  parryShake:
+    amplitude: 0.08
+    duration: 0.12
+  blockShake:
+    amplitude: 0.12
+    duration: 0.15
+  hitShake:
+    amplitude: 0.22
+    duration: 0.25
+  heavyMultiplier: 1.6
+  bossRoarShake:
+    amplitude: 0.3
+    duration: 1

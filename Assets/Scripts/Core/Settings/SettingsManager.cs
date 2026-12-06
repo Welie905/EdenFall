@@ -80,11 +80,19 @@ namespace EdenFall.Core
         public void ApplyPreview(SettingsData preview)
         {
             if (preview == null) return;
-            SettingsData display = _applied;
+            SettingsData previous = _applied;
             _applied = preview.Clone();
-            _applied.CopyDisplayFrom(display);
+            _applied.CopyDisplayFrom(previous);
             ApplyAudio(_applied);
-            ApplyGraphics(_applied);
+            // 拖動音量滑桿會每幀呼叫本方法；畫面設定沒變時不重設，也不洗日誌。
+            if (!_graphicsApplied || !GraphicsEquals(previous, _applied)) ApplyGraphics(_applied);
+        }
+
+        private bool _graphicsApplied;
+
+        private static bool GraphicsEquals(SettingsData a, SettingsData b)
+        {
+            return a.qualityLevel == b.qualityLevel && a.vSync == b.vSync && a.fpsCap == b.fpsCap && a.screenShake == b.screenShake;
         }
 
         /// <summary>套用顯示模式與解析度（不寫檔；設定頁負責 15 秒確認）。</summary>
@@ -181,6 +189,7 @@ namespace EdenFall.Core
             if (QualitySettings.GetQualityLevel() != level) QualitySettings.SetQualityLevel(level, true);
             QualitySettings.vSyncCount = DisplaySettingsMath.VSyncCount(data.vSync);
             Application.targetFrameRate = DisplaySettingsMath.TargetFrameRate(data.vSync, data.fpsCap);
+            _graphicsApplied = true;
             Log($"套用畫面：畫質 {QualitySettings.names[level]}、VSync {(data.vSync ? "開" : "關")}、targetFrameRate {Application.targetFrameRate}、震動 {(data.screenShake ? "開" : "關")}");
         }
 
