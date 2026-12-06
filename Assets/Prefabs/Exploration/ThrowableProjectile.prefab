@@ -154,3 +154,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: EdenFall.Exploration::EdenFall.Exploration.ThrowableProjectile
   lifetime: 5
+  impactCue: {fileID: 11400000, guid: 9064a678edbad8242a335a7078cf24a3, type: 2}

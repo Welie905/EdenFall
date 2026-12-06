@@ -13,6 +13,9 @@ namespace EdenFall.Exploration
         [SerializeField, Tooltip("最長存在秒數（未命中任何東西時自動消失）。")]
         private float lifetime = 5f;
 
+        [SerializeField, Tooltip("命中任何東西時在撞擊點播放的音效（建議設為 3D）；留空則不出聲。逾時自動消失時不播。")]
+        private SoundCue impactCue;
+
         private Rigidbody _rb;
         private Vector3 _frozenVelocity;
         private bool _frozen;
@@ -43,6 +46,10 @@ namespace EdenFall.Exploration
         {
             if (_consumed || _frozen) return;
             _consumed = true;
+            if (impactCue != null)
+            {
+                impactCue.Play(collision.contactCount > 0 ? collision.GetContact(0).point : transform.position);
+            }
             Rigidbody body = collision.rigidbody;
             ExplorationEnemy enemy = body != null ? body.GetComponent<ExplorationEnemy>() : collision.collider.GetComponentInParent<ExplorationEnemy>();
             if (enemy != null) enemy.OnHitByThrowable();

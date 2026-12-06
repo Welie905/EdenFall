@@ -47,6 +47,9 @@ namespace EdenFall.Exploration
         /// <summary>是否瞄準中。</summary>
         public bool IsAiming => _aiming;
 
+        /// <summary>投擲物實際擲出（已扣數量並發射）時觸發，供音效使用。</summary>
+        public event System.Action Thrown;
+
         private void Awake()
         {
             _player = GetComponent<ExplorationController>();
@@ -97,6 +100,7 @@ namespace EdenFall.Exploration
             if (!inventory.TryConsumeThrowable()) return;
             ThrowableProjectile projectile = Instantiate(projectilePrefab, _origin, Quaternion.identity);
             projectile.Launch(_launchVelocity, _playerCollider);
+            Thrown?.Invoke();
         }
 
         private void CancelAim()
