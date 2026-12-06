@@ -224,6 +224,7 @@ flowchart LR
 |---|---|---|
 | **進入 2D 戰鬥凍結 3D 世界** | **嚴禁使用**（需保持 `timeScale = 1` 讓 2D 戰鬥運作） | 由 `ExplorationFreezer` 停用 3D 探索控制腳本、3D 剛體轉 `isKinematic`、關閉 3D 玩家 `Visuals` 並停用探索相機；嚴禁對 3D 玩家呼叫 `SetActive(false)`。**凍結範圍涵蓋整個 3D 世界的動態物件**：所有實作 `IFreezable`（Core 介面）的物件（`ExplorationEnemy`、飛行中的 `ThrowableProjectile`、移動機關）同步暫停，解凍時恢復。 |
 | **ESC 暫停選單** | **統一使用 `Time.timeScale = 0`** | 確保物理、剛體、Animator 與遊戲邏輯全面凍結。所有戰鬥與探索計時必須使用 `Time.deltaTime`（**禁 `unscaledDeltaTime`、`WaitForSecondsRealtime` 及以 Animation Event 驅動遊戲邏輯**）。例外：暫停選單與 UI 過場動畫必須使用 unscaled 時間。 |
+| **戰鬥頓幀（Hit Stop）** | **不使用 0**（只在 `Combat` 狀態短暫降到約 `0.05`） | 由 Core 的 `HitStopController`（Bootstrap 常駐，`IHitStopService`）統一控制，觸發端為 Combat 的 `HitStopDriver`。**不修改 `GameStateManager`，由頓幀讓路**：只在 `Combat` 狀態生效；全域狀態一切換即結束頓幀，切到 `Paused` 時不碰 `timeScale`（已由 `GameStateManager` 設為 0），其他狀態還原為 1。多個請求不疊加，取較長時長與較低倍率。**例外：頓幀自身的倒數使用 `unscaledDeltaTime`**（遊戲時間已被放慢；2026-12-06 負責人同意）。 |
 
 - **遇敵判定只在 `Exploration` 狀態生效**：`EncounterTrigger` 與 `ExplorationEnemy` 的追擊／衝刺邏輯在 `Dialogue`、`Transitioning`、`Paused`、`Combat`、`Title`、`Ending` 狀態下一律停用，防止對話或過場中被撞入戰鬥。
 - **切換 Action Map 按鍵殘留防呆（Input Flush）**：每當 `InputReader` 從 `Exploration` 或 `Combat` 切換至 `UI` / `Disabled` 時，必須立即執行一次 `ResetHeldStates()`，強制清除所有持續按住的旗標（移動軸歸零、結束格擋、重置長按蓄力計時），避免暫停或對話結束後角色卡鍵。
