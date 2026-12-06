@@ -328,9 +328,13 @@ namespace EdenFall.Tests.EditMode
         {
             string[] guids = AssetDatabase.FindAssets("t:DialogueData", new[] { "Assets/Data/Dialogue" });
             Assert.IsNotEmpty(guids, "找不到既有對話資產");
+            int linearCount = 0;
             foreach (string guid in guids)
             {
                 var data = AssetDatabase.LoadAssetAtPath<DialogueData>(AssetDatabase.GUIDToAssetPath(guid));
+                // 只驗證線性（Phase 2 格式）資產；使用分支欄位的資產（例：_Test 的選項測試）不適用逐句比對。
+                if (!IsLinear(data)) continue;
+                linearCount++;
                 DialogueRunner runner = Runner();
                 Assert.IsTrue(runner.Start(data), data.name);
                 List<string> played = PlayLinear(runner);
@@ -338,7 +342,16 @@ namespace EdenFall.Tests.EditMode
                 Assert.AreEqual(data.ResultCode, runner.ResultCode, data.name);
                 CollectionAssert.AreEqual(data.CommandsOnComplete.ToList(), runner.CollectCommandsOnComplete(), data.name);
             }
+            Assert.Greater(linearCount, 0, "找不到線性對話資產");
             Assert.IsEmpty(_warnings);
+        }
+
+        private static bool IsLinear(DialogueData data)
+        {
+            return data.Lines.All(l => l == null
+                || ((l.choices == null || l.choices.Count == 0)
+                    && (l.conditions == null || l.conditions.Count == 0)
+                    && (l.next == null || !l.next.IsSet)));
         }
     }
 }
