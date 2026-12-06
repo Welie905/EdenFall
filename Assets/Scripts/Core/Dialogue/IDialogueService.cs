@@ -16,7 +16,7 @@ namespace EdenFall.Core
         /// <summary>是否正常播完（被強制中止時為 false，且不執行資料指令）。</summary>
         public bool Completed { get; }
 
-        /// <summary>結果代碼（取自 <see cref="DialogueData.ResultCode"/>；未播完時為空字串）。</summary>
+        /// <summary>結果代碼（預設取自 <see cref="DialogueData.ResultCode"/>，分支選項可覆寫；未播完時為空字串）。</summary>
         public string ResultCode { get; }
 
         /// <summary>建立結果。</summary>
@@ -26,6 +26,15 @@ namespace EdenFall.Core
             Initiator = initiator;
             Completed = completed;
             ResultCode = completed && source != null ? source.ResultCode ?? string.Empty : string.Empty;
+        }
+
+        /// <summary>建立結果並指定結果代碼（分支對話：選項或跳轉後的對話可能改變結果代碼；未播完時一律為空字串）。</summary>
+        public DialogueResult(DialogueData source, UnityEngine.Object initiator, bool completed, string resultCode)
+        {
+            Source = source;
+            Initiator = initiator;
+            Completed = completed;
+            ResultCode = completed ? resultCode ?? string.Empty : string.Empty;
         }
     }
 
