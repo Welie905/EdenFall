@@ -1045,6 +1045,7 @@ GameObject:
   - component: {fileID: 1220809363662214914}
   - component: {fileID: 7170290767230356808}
   - component: {fileID: 9143928084095001640}
+  - component: {fileID: 479093254705661480}
   m_Layer: 11
   m_Name: Player2D
   m_TagString: Untagged
@@ -1301,3 +1302,24 @@ MonoBehaviour:
   deathCue: {fileID: 11400000, guid: 337d6f10b1e671446aa14d8f5e2a0405, type: 2}
   bossDeathCue: {fileID: 11400000, guid: 86972c946cf9cb343968e2d0f27bd334, type: 2}
   bossRoarCue: {fileID: 11400000, guid: cf62ae6265223d045a458fabd24121a7, type: 2}
+--- !u!114 &479093254705661480
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8906520182961340142}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e4d582b20ae69b442b8dd43f4f08524e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.Combat::EdenFall.Combat.HitStopDriver
+  durations:
+    enemyHurt: 0.05
+    enemyArmorBreak: 0.1
+    enemyDeath: 0.12
+    bossDeath: 0.25
+    parry: 0.12
+    playerHurt: 0.08
+    block: 0.04
+  timeScale: 0.05
