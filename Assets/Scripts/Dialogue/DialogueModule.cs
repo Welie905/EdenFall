@@ -174,7 +174,7 @@ namespace EdenFall.Dialogue
             Debug.LogWarning($"[DialogueModule] {message}", this);
         }
 
-        [Conditional("UNITY_EDITOR"), Conditional("DEVELOPMENT_BUILD")]
+        [Conditional("UNITY_EDITOR"), Conditional("DEBUG")]
         private static void Trace(string message)
         {
             Debug.Log($"[DialogueModule] {message}");
