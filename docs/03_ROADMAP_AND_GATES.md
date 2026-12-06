@@ -115,11 +115,12 @@
 ### 交付清單
 - `Dialogue/`：`DialogueModule`（自製分支對話系統，無縫替換 `PlaceholderDialogueService`）。
 - **（選做加分項）**：於 `SettingsMenuController` 補上 Input System 自訂改鍵（Rebinding）與 `SaveBindingOverridesAsJson()` 存檔。
-- **發行前打包整備**：確認 `CompanyName` 已定案（若尚未設定，必須在第一份測試版發出前完成）；發行資料夾附上 Noto Sans TC 的 `OFL.txt`；移除 Build Settings 中的 `SampleScene` 與 `Battle_Test`；後端維持 **Windows 64-bit Mono**（2026-12-06 決定；IL2CPP 留待專題末期 final version 再評估，見 [00](./00_ARCHITECTURE.md) §9）；設定應用程式 Icon、版本號並關閉 `Development Build`。
+- **發行前打包整備**：確認 `CompanyName` 已定案（若尚未設定，必須在第一份測試版發出前完成）；發行資料夾附上 Noto Sans TC 的 `OFL.txt`；移除 Build Settings 中的 `SampleScene` 與 `Battle_Test`；後端維持 **Windows 64-bit Mono**（2026-12-06 決定；IL2CPP 留待專題末期 final version 再評估，見 [00](./00_ARCHITECTURE.md) §9）；設定應用程式 Icon、版本號並關閉 `Development Build`。（2026-12-06 完成：版本 `1.0.0`、移除兩個測試場景、選單「EdenFall/建置發行版」固定非 Development Build 並自動附 `OFL.txt`；F9 在 Editor 仍可載入 `Battle_Test`。App Icon 待美術組交件）
 - 完整 3D/2D 音效、打擊回饋與數值微調定版。
 
 ### Phase 4 驗收閘門
 - [x] `IDialogueService` 替換過程無需修改 `Exploration`、`Combat`、`Core` 任一行業務邏輯；Phase 2 建立的 `DialogueData` 內容資產不需重做即可在 `DialogueModule` 播放。（2026-12-06 實機驗證：`Exploration`／`Combat` 零改動；`Core` 只做格式擴充（`DialogueData` 新增分支欄位、`DialogueResult` 新增可指定結果代碼的建構子），介面不變；既有 8 份對話資產經 EditMode 測試逐句比對一致，並實機走完 `SC003` 換證、`SC004` 交證開戰、戰敗後重新觸發組長戰）
+- [ ] **效能驗收**：在負責人筆電上以正式 Release 版遊玩，全程 ≥60fps（目標 100+）；連續遊玩 30 分鐘，記憶體不持續上升；TMP 字型已改用預先烘焙的固定字集。（2026-12-06 首次基準：筆電 RTX 3050 Laptop、1920×1080、高畫質、VSync 關、FPS 無上限，灰盒場景下標題 294／組長戰 322／通關畫面 398 fps；美術進場後須重測）
 - [ ] **Release `.exe` 實機通關驗證**：從獨立匯出的 Windows 64-bit 執行檔（目前為 Mono；若 final version 改用 IL2CPP，須以 IL2CPP 執行檔重驗此項）（非唯讀或需提權路徑下執行）由 `Bootstrap` → `Title` 新開遊戲一路破關擊敗 `SC007_BossChamber` 並返回 `Title`，全程無軟鎖、存讀檔正常、Debug 熱鍵已完全剝離。
 
 ---
