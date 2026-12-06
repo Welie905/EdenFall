@@ -25,6 +25,8 @@ namespace EdenFall.Core
         public static event Action<EnemyHudStatus> EnemyStatusChanged;
         /// <summary>Boss 階段變化（敵人編號, 新階段）。Boss 生成時以 <see cref="BossHudPhase.One"/> 發布一次。</summary>
         public static event Action<int, BossHudPhase> BossPhaseChanged;
+        /// <summary>攻擊權持有者變化（持有者敵人編號；0 = 沒有人持有）。供 Debug 面板顯示 Token 狀態。</summary>
+        public static event Action<int> AttackTokenChanged;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -32,6 +34,7 @@ namespace EdenFall.Core
             LootGranted = null;
             EnemyStatusChanged = null;
             BossPhaseChanged = null;
+            AttackTokenChanged = null;
             BattleRequested = null;
             BattleStarted = null;
             BattleEnded = null;
@@ -62,5 +65,8 @@ namespace EdenFall.Core
 
         /// <summary>發布 Boss 階段變化。</summary>
         public static void RaiseBossPhaseChanged(int enemyId, BossHudPhase phase) => BossPhaseChanged?.Invoke(enemyId, phase);
+
+        /// <summary>發布攻擊權持有者變化。</summary>
+        public static void RaiseAttackTokenChanged(int holderEnemyId) => AttackTokenChanged?.Invoke(holderEnemyId);
     }
 }

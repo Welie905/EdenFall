@@ -146,7 +146,8 @@ namespace EdenFall.Combat
         private void PublishHudStatus()
         {
             if (data == null) return;
-            BattleEvents.RaiseEnemyStatusChanged(new EnemyHudStatus(HudId, data.DisplayName, data.Tier, Hp, data.MaxHp, ArmorBroken, IsWet, WetRemaining));
+            int effectiveDef = CombatDamageCalculator.EffectiveDefense(data.Defense, ArmorBroken, IsWet);
+            BattleEvents.RaiseEnemyStatusChanged(new EnemyHudStatus(HudId, data.DisplayName, data.Tier, Hp, data.MaxHp, ArmorBroken, IsWet, WetRemaining, effectiveDef));
         }
 
         /// <summary>設定面向（+1 右、-1 左），只翻轉 Visuals。</summary>
