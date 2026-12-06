@@ -107,7 +107,7 @@ namespace EdenFall.Core
             if (IsBusy || context == null || HasBattleScene) return false;
             GameState current = State.CurrentState;
             if (current != GameState.Exploration && current != GameState.Dialogue) return false;
-            if (!CanLoad(context.BattleSceneName)) return false;
+            if (!CanLoad(context.BattleSceneName, allowEditorOnly: true)) return false;
             if (!Session.Begin(context)) return false;
             if (!State.TryChangeState(GameState.Transitioning))
             {
@@ -240,7 +240,7 @@ namespace EdenFall.Core
         private IEnumerator EnterBattleRoutine(BattleContext context)
         {
             yield return FadeOut();
-            AsyncOperation op = SceneManager.LoadSceneAsync(context.BattleSceneName, LoadSceneMode.Additive);
+            AsyncOperation op = LoadBattleSceneAsync(context.BattleSceneName);
             while (!op.isDone) yield return null;
             // ActiveScene 維持指向 3D 探索場景（docs/00 §4.1）。
             _battleScene = SceneManager.GetSceneByName(context.BattleSceneName);
@@ -340,11 +340,27 @@ namespace EdenFall.Core
             yield return FadeIn();
         }
 
-        private bool CanLoad(string sceneName)
+        // allowEditorOnly：只開放給戰場載入，讓 Editor 能載入已移出 Build Settings 的測試戰場（F9 的 Battle_Test）。
+        private bool CanLoad(string sceneName, bool allowEditorOnly = false)
         {
             if (!string.IsNullOrEmpty(sceneName) && Application.CanStreamedLevelBeLoaded(sceneName)) return true;
+#if UNITY_EDITOR
+            if (allowEditorOnly && EditorOnlySceneLoader.TryFindScenePath(sceneName, out _)) return true;
+#endif
             Debug.LogError($"[SceneFlowController] 場景 \"{sceneName}\" 不在 Build Settings 中，無法載入。");
             return false;
+        }
+
+        private static AsyncOperation LoadBattleSceneAsync(string sceneName)
+        {
+#if UNITY_EDITOR
+            if (!Application.CanStreamedLevelBeLoaded(sceneName) && EditorOnlySceneLoader.TryFindScenePath(sceneName, out string path))
+            {
+                Debug.LogWarning($"[SceneFlowController] 戰場 \"{sceneName}\" 不在 Build Settings，改用 Editor 專用方式載入（建置版無法載入）。");
+                return EditorOnlySceneLoader.LoadAdditive(path);
+            }
+#endif
+            return SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Additive);
         }
 
         private IEnumerator LoadAndActivate(string sceneName)

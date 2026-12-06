@@ -33,9 +33,6 @@ EditorBuildSettings:
     path: Assets/Scenes/SC007_BossChamber.unity
     guid: b7c2d1f26c56a894291febbd8b32259b
   - enabled: 1
-    path: Assets/Scenes/Battle_Test.unity
-    guid: a75b483787a5ffd4a96d949122373329
-  - enabled: 1
     path: Assets/Scenes/Battle_Edge.unity
     guid: 98772c48decf64b4dbe91499e654dfaa
   - enabled: 1
@@ -47,8 +44,5 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Battle_Boss.unity
     guid: 5c6fcaa71d22b8344936d142427ba1f5
-  - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
