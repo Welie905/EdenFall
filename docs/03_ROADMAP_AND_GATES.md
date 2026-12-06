@@ -115,12 +115,12 @@
 ### 交付清單
 - `Dialogue/`：`DialogueModule`（自製分支對話系統，無縫替換 `PlaceholderDialogueService`）。
 - **（選做加分項）**：於 `SettingsMenuController` 補上 Input System 自訂改鍵（Rebinding）與 `SaveBindingOverridesAsJson()` 存檔。
-- **發行前打包整備**：確認 `CompanyName` 已定案（若尚未設定，必須在第一份測試版發出前完成）；發行資料夾附上 Noto Sans TC 的 `OFL.txt`；移除 Build Settings 中的 `SampleScene` 與 `Battle_Test`；切換後端為 **Windows 64-bit IL2CPP**（確認 `link.xml` / `[Preserve]` 防序列化裁切）；設定應用程式 Icon、版本號並關閉 `Development Build`。
+- **發行前打包整備**：確認 `CompanyName` 已定案（若尚未設定，必須在第一份測試版發出前完成）；發行資料夾附上 Noto Sans TC 的 `OFL.txt`；移除 Build Settings 中的 `SampleScene` 與 `Battle_Test`；後端維持 **Windows 64-bit Mono**（2026-12-06 決定；IL2CPP 留待專題末期 final version 再評估，見 [00](./00_ARCHITECTURE.md) §9）；設定應用程式 Icon、版本號並關閉 `Development Build`。
 - 完整 3D/2D 音效、打擊回饋與數值微調定版。
 
 ### Phase 4 驗收閘門
 - [x] `IDialogueService` 替換過程無需修改 `Exploration`、`Combat`、`Core` 任一行業務邏輯；Phase 2 建立的 `DialogueData` 內容資產不需重做即可在 `DialogueModule` 播放。（2026-12-06 實機驗證：`Exploration`／`Combat` 零改動；`Core` 只做格式擴充（`DialogueData` 新增分支欄位、`DialogueResult` 新增可指定結果代碼的建構子），介面不變；既有 8 份對話資產經 EditMode 測試逐句比對一致，並實機走完 `SC003` 換證、`SC004` 交證開戰、戰敗後重新觸發組長戰）
-- [ ] **Release `.exe` 實機通關驗證**：從獨立匯出的 Windows 64-bit IL2CPP 執行檔（非唯讀或需提權路徑下執行）由 `Bootstrap` → `Title` 新開遊戲一路破關擊敗 `SC007_BossChamber` 並返回 `Title`，全程無軟鎖、存讀檔正常、Debug 熱鍵已完全剝離。
+- [ ] **Release `.exe` 實機通關驗證**：從獨立匯出的 Windows 64-bit 執行檔（目前為 Mono；若 final version 改用 IL2CPP，須以 IL2CPP 執行檔重驗此項）（非唯讀或需提權路徑下執行）由 `Bootstrap` → `Title` 新開遊戲一路破關擊敗 `SC007_BossChamber` 並返回 `Title`，全程無軟鎖、存讀檔正常、Debug 熱鍵已完全剝離。
 
 ---
 
@@ -143,7 +143,7 @@
 | 暈眩秒數基準預設 | 普通 `2.0s`、精英 `1.0s`、投擲先制 `3.0s`（全開放 Inspector / SO 可調） | [02](./02_COMBAT_AND_BALANCE.md) |
 | 攝影機與 2D 管線方案 | Phase 0（Local 模式）安裝 Cinemachine 3 並建立 `Battle2D_Renderer` | [00](./00_ARCHITECTURE.md), [03](./03_ROADMAP_AND_GATES.md) |
 | 設定頁面範圍與細項 | 音效(Master/BGM/SFX) / 畫面(顯示/解析度15s確認/VSync/FPS上限/PC低中高畫質) / 操作(按鍵圖＋震動開關；改鍵列 P4 選做) | [00](./00_ARCHITECTURE.md) |
-| 發行匯出與視窗規格 | Windows 64-bit（開發 Mono / 發行 IL2CPP）、`1920×1080` 全螢幕無邊框、`Bootstrap` 為 Build Index 0 | [00](./00_ARCHITECTURE.md), [03](./03_ROADMAP_AND_GATES.md) |
+| 發行匯出與視窗規格 | Windows 64-bit（開發與發行皆 Mono；IL2CPP 留待專題末期 final version 再評估，2026-12-06）、`1920×1080` 全螢幕無邊框、`Bootstrap` 為 Build Index 0 | [00](./00_ARCHITECTURE.md), [03](./03_ROADMAP_AND_GATES.md) |
 | `CompanyName` 設定時機 | 2026-12-05 定案為 `Willowfish Studio` 並套用到 PlayerSettings；發出測試版後不得再改 | [00](./00_ARCHITECTURE.md), [03](./03_ROADMAP_AND_GATES.md) |
 | 跨模組溝通管道 | 只允許 `CoreServices`、`BattleEvents`、`ExplorationEvents`、`IDialogueService` 四種 | [00](./00_ARCHITECTURE.md) |
 | Domain Reload | 維持關閉；所有 static 狀態在 `SubsystemRegistration` 重置 | [00](./00_ARCHITECTURE.md) |
@@ -182,3 +182,4 @@
 | 16 | 手動存檔讀回原位置與朝向 | 照 `SaveData` 欄位 | 已定案 | — | [00](./00_ARCHITECTURE.md) §6.1.1 |
 | 17 | 中文字型 | Noto Sans TC（SIL OFL 1.1） | 負責人授權由 Claude 決定 | — | [00](./00_ARCHITECTURE.md) §1 |
 | 18 | `CompanyName` | `Willowfish Studio`（2026-12-05） | 已定案 | — | [00](./00_ARCHITECTURE.md) §9 |
+| 19 | 發行編譯後端 | 暫定 Mono；IL2CPP 留待專題末期 final version 再評估（2026-12-06） | 已定案（暫定） | final version 打包前 | [00](./00_ARCHITECTURE.md) §9 |
