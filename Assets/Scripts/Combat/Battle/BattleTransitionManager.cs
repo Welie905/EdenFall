@@ -48,8 +48,8 @@ namespace EdenFall.Combat
             CoreServices.Register(this);
             _scheduler = new EnemyTurnScheduler(turnTokenTimeout, maxAttackHold, tokenHandoffGap);
 #if UNITY_EDITOR || DEBUG
-            _scheduler.TokenGranted += taker => Debug.Log($"[EnemyTurnScheduler] 攻擊權 → {DescribeTaker(taker)}（t={Time.time:F2}）");
-            _scheduler.TokenRevoked += taker => Debug.Log($"[EnemyTurnScheduler] 強制回收 ← {DescribeTaker(taker)}（t={Time.time:F2}）");
+            _scheduler.TokenGranted += taker => Debug.Log($"[EnemyTurnScheduler] 攻擊權 → {DescribeTaker(taker)}（t={Time.time:F2}，frame={Time.frameCount}）");
+            _scheduler.TokenRevoked += taker => Debug.Log($"[EnemyTurnScheduler] 強制回收 ← {DescribeTaker(taker)}（t={Time.time:F2}，frame={Time.frameCount}）");
 #endif
         }
 
@@ -114,6 +114,7 @@ namespace EdenFall.Combat
             SpawnPlayer(arena, context);
             SpawnEnemies(arena, ResolveEnemies(context, arena), context.EncounterType == EncounterType.PlayerFirstStrike);
             if (arena.BattleCamera != null && _player != null) arena.BattleCamera.SetTarget(_player.transform);
+            LogEconomy("開戰", context);
 
             // 玩家或敵人生成失敗時戰鬥永遠無法結算（強制戰無法撤退），改以撤退結束，避免卡死。
             if (_player == null || _enemies.Count == 0)
@@ -126,7 +127,22 @@ namespace EdenFall.Combat
         // 錯誤保底：以撤退結算（不發掉落、不設勝利旗標）；Update 會等狀態進入 Combat 後才執行。
         private void ScheduleFailsafeExit() => Schedule(BattleOutcome.Retreat, 0f);
 
-        private void HandleBattleEnded(BattleOutcome outcome, BattleContext context) => Clear();
+        private void HandleBattleEnded(BattleOutcome outcome, BattleContext context)
+        {
+            LogEconomy($"結算 {outcome}", context);
+            Clear();
+        }
+
+        // 資源經濟檢算用：開戰與結算時的 HP、補品、投擲物與攻防（攻防含隱藏房裝備加成）。
+        private static void LogEconomy(string label, BattleContext context)
+        {
+#if UNITY_EDITOR || DEBUG
+            string encounter = context != null && context.Profile != null ? context.Profile.name : context != null ? context.BattleSceneName : "?";
+            string stats = CoreServices.TryGet(out PlayerStats ps) ? $"HP {ps.Hp}/{ps.MaxHp}、Atk {ps.Attack} / Def {ps.Defense}" : "PlayerStats 不在";
+            string items = CoreServices.TryGet(out InventoryManager inv) ? $"補品 {inv.Potions}/{inv.MaxPotions}、投擲物 {inv.Throwables}" : "Inventory 不在";
+            Debug.Log($"[Economy] {label}｜{encounter}｜{stats}｜{items}（t={Time.time:F1}）");
+#endif
+        }
 
         private void HandleBattleAborted(BattleContext context) => Clear();
 
