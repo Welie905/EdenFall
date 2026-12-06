@@ -96,10 +96,50 @@ namespace EdenFall.Combat
         protected bool RequestAttackToken() => Scheduler == null || Scheduler.RequestToken(this);
 
         /// <summary>開始出招前搖時通知調度器（停止「未出招」逾時計時）。</summary>
-        protected void NotifyAttackStarted() => Scheduler?.NotifyAttackStarted(this);
+        protected void NotifyAttackStarted()
+        {
+#if UNITY_EDITOR || DEBUG
+            TraceAttackStarted();
+#endif
+            Scheduler?.NotifyAttackStarted(this);
+        }
 
         /// <summary>出招結束或被中斷時歸還攻擊權。</summary>
-        protected void ReleaseAttackToken() => Scheduler?.ReleaseToken(this);
+        protected void ReleaseAttackToken()
+        {
+#if UNITY_EDITOR || DEBUG
+            TraceAttackEnded("歸還");
+#endif
+            Scheduler?.ReleaseToken(this);
+        }
+
+#if UNITY_EDITOR || DEBUG
+        // 群戰驗收用：記錄每次出招的開始／結束幀，並在兩隻以上敵人同時處於出招中時警告（重疊出手）。
+        private static readonly System.Collections.Generic.List<EnemyBrainBase> s_attacking = new System.Collections.Generic.List<EnemyBrainBase>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetAttackTrace() => s_attacking.Clear();
+
+        private void TraceAttackStarted()
+        {
+            if (Scheduler == null) return;
+            s_attacking.RemoveAll(b => b == null);
+            bool hasToken = Scheduler.HasToken(this);
+            Debug.Log($"[EnemyTurnScheduler] 出招開始 ▶ {name}@x={transform.position.x:F1}（持權 {(hasToken ? "是" : "否")}，t={Time.time:F2}，frame={Time.frameCount}）");
+            foreach (EnemyBrainBase other in s_attacking)
+            {
+                if (other != this) Debug.LogWarning($"[EnemyTurnScheduler] 重疊出手！{name} 開始出招時 {other.name} 仍在出招中（frame={Time.frameCount}）");
+            }
+            if (!hasToken) Debug.LogWarning($"[EnemyTurnScheduler] 未持攻擊權就出招：{name}（frame={Time.frameCount}）");
+            if (!s_attacking.Contains(this)) s_attacking.Add(this);
+        }
+
+        private void TraceAttackEnded(string reason)
+        {
+            if (!s_attacking.Remove(this)) return;
+            Debug.Log($"[EnemyTurnScheduler] 出招結束 ■ {name}（{reason}，t={Time.time:F2}，frame={Time.frameCount}）");
+        }
+#endif
 
         /// <summary>水平距離（目標 X − 自己 X）；沒有目標時為 0。</summary>
         protected float DeltaXToTarget => Target != null ? Target.position.x - transform.position.x : 0f;
@@ -125,6 +165,9 @@ namespace EdenFall.Combat
 
         private void HandleDied(EnemyCombatant _)
         {
+#if UNITY_EDITOR || DEBUG
+            TraceAttackEnded("死亡");
+#endif
             OnInterrupted();
             Scheduler?.Unregister(this);
         }

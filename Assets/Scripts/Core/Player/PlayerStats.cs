@@ -140,6 +140,9 @@ namespace EdenFall.Core
             if (attack == _equipAttack && defense == _equipDefense) return;
             _equipAttack = attack;
             _equipDefense = defense;
+#if UNITY_EDITOR || DEBUG
+            Debug.Log($"[Economy] 裝備加成變更 → Atk {Attack} / Def {Defense}（裝備 +{attack}/+{defense}）");
+#endif
             StatsChanged?.Invoke();
         }
 

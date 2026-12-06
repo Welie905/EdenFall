@@ -59,6 +59,9 @@ namespace EdenFall.Core
         {
             int clamped = Mathf.Clamp(value, 0, maxPotions);
             if (clamped == _potions) return;
+#if UNITY_EDITOR || DEBUG
+            Debug.Log($"[Economy] 補品 {_potions} → {clamped}（t={Time.time:F1}）");
+#endif
             _potions = clamped;
             Changed?.Invoke();
         }
