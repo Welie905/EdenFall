@@ -12,7 +12,7 @@ namespace EdenFall.Core
     /// </summary>
     public sealed class DebugHotkeys : MonoBehaviour
     {
-        [SerializeField, Tooltip("F9 載入的 Spike 戰場場景名。")]
+        [SerializeField, Tooltip("F9 載入的 Spike 戰場場景名。可不在 Build Settings（只在 Editor 可載入，Development Build 會載入失敗）。")]
         private string spikeBattleScene = "Battle_Test";
 
         [SerializeField, Tooltip("F7／F8 每次調整的主音量幅度（0～1）。")]
