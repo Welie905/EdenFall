@@ -857,7 +857,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4280229663
   m_fontColor: {r: 0.12, g: 0.12, b: 0.12, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -870,7 +870,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -941,6 +941,7 @@ GameObject:
   - component: {fileID: 521062589}
   - component: {fileID: 521062591}
   - component: {fileID: 521062588}
+  - component: {fileID: 521062592}
   m_Layer: 5
   m_Name: LoadButton
   m_TagString: Untagged
@@ -1072,6 +1073,20 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &521062592
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 521062586}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &744755155
 GameObject:
   m_ObjectHideFlags: 0
@@ -1085,6 +1100,7 @@ GameObject:
   - component: {fileID: 744755157}
   - component: {fileID: 744755156}
   - component: {fileID: 744755158}
+  - component: {fileID: 744755161}
   m_Layer: 5
   m_Name: QuitButton
   m_TagString: Untagged
@@ -1211,11 +1227,25 @@ RectTransform:
   - {fileID: 476190401}
   m_Father: {fileID: 773251648}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 160, y: 30}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &744755161
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 744755155}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &773251647
 GameObject:
   m_ObjectHideFlags: 0
@@ -1296,6 +1326,7 @@ GameObject:
   - component: {fileID: 836510541}
   - component: {fileID: 836510543}
   - component: {fileID: 836510540}
+  - component: {fileID: 836510544}
   m_Layer: 5
   m_Name: SettingsButton
   m_TagString: Untagged
@@ -1427,6 +1458,20 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &836510544
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 836510538}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &1107191562
 GameObject:
   m_ObjectHideFlags: 0
@@ -1440,6 +1485,7 @@ GameObject:
   - component: {fileID: 1107191565}
   - component: {fileID: 1107191567}
   - component: {fileID: 1107191564}
+  - component: {fileID: 1107191568}
   m_Layer: 5
   m_Name: ContinueButton
   m_TagString: Untagged
@@ -1571,6 +1617,20 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1107191568
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1107191562}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1 &1401352855
 GameObject:
   m_ObjectHideFlags: 0
@@ -1849,6 +1909,7 @@ GameObject:
   - component: {fileID: 2032772519}
   - component: {fileID: 2032772521}
   - component: {fileID: 2032772518}
+  - component: {fileID: 2032772522}
   m_Layer: 5
   m_Name: NewGameButton
   m_TagString: Untagged
@@ -1980,6 +2041,20 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &2032772522
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2032772516}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d054662fb4e86964ca7ccfb9cefbc7c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EdenFall.UI::EdenFall.UI.UiButtonSfx
+  clickCue: {fileID: 11400000, guid: 3550cf1c8e2ee9d49b8526031ebea4a8, type: 2}
+  hoverCue: {fileID: 11400000, guid: f201903ba6bb4ee469b4d7fd2a5293f2, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
