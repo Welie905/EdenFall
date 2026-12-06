@@ -5,7 +5,8 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "EdenFall.Core",
-        "EdenFall.Combat"
+        "EdenFall.Combat",
+        "EdenFall.UI"
     ],
     "includePlatforms": [
         "Editor"

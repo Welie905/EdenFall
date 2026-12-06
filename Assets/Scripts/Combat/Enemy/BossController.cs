@@ -1,3 +1,4 @@
+using EdenFall.Core;
 using UnityEngine;
 
 namespace EdenFall.Combat
@@ -161,6 +162,24 @@ namespace EdenFall.Combat
         {
             base.Awake();
             _tracker = new BossPhaseTracker(phaseTwoHpThreshold, roarDuration, phaseTwoIntervalMultiplier);
+        }
+
+        // 生成後第一幀（EnemyCombatant.Initialize 之後）向 HUD 回報起始階段。
+        private void Start()
+        {
+            PublishPhase();
+        }
+
+        /// <summary>以 Core 端鏡像發布目前階段給 HUD（<see cref="BattleEvents.BossPhaseChanged"/>）。</summary>
+        private void PublishPhase()
+        {
+            BossHudPhase hudPhase = _tracker.Phase switch
+            {
+                BossPhase.Roar => BossHudPhase.Roar,
+                BossPhase.Two => BossHudPhase.Two,
+                _ => BossHudPhase.One,
+            };
+            BattleEvents.RaiseBossPhaseChanged(Self.HudId, hudPhase);
         }
 
         /// <inheritdoc />
@@ -404,6 +423,7 @@ namespace EdenFall.Combat
             CancelCurrentMove();
             ReleaseAttackToken();
             if (roarCue != null) roarCue.Play();
+            PublishPhase();
 #if UNITY_EDITOR || DEBUG
             Debug.Log($"[Boss] HP {Self.Hp} ≤ {phaseTwoHpThreshold} → 轉階段咆哮 {roarDuration:F1}s（不造成傷害；t={Time.time:F2}）");
 #endif
@@ -412,6 +432,7 @@ namespace EdenFall.Combat
         private void EndRoar()
         {
             if (roarCue != null) roarCue.Stop();
+            PublishPhase();
             _attackCooldownLeft = Mathf.Min(_attackCooldownLeft, attackInterval * _tracker.IntervalMultiplier * 0.5f);
 #if UNITY_EDITOR || DEBUG
             Debug.Log($"[Boss] 第二階段開始：噴吐改 {SpitCount} 發扇形、加入氣泡爆裂、出招間隔 ×{_tracker.IntervalMultiplier:F2}（t={Time.time:F2}）");

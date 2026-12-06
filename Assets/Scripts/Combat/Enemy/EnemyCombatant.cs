@@ -41,6 +41,12 @@ namespace EdenFall.Combat
         private float _knockbackSpeed;
         private WetStatus _wet;
 
+        // HUD 用的敵人編號來源；Domain Reload 關閉，於 SubsystemRegistration 歸零。
+        private static int s_nextHudId;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => s_nextHudId = 0;
+
         /// <summary>死亡時觸發。</summary>
         public event Action<EnemyCombatant> Died;
 
@@ -50,6 +56,8 @@ namespace EdenFall.Combat
         /// <summary>淋濕狀態改變時觸發（true = 開始淋濕、false = 變乾）。重觸發重置倒數不會再次觸發。</summary>
         public event Action<bool> WetChanged;
 
+        /// <summary>本次執行期內唯一的敵人編號（<see cref="EnemyHudStatus.EnemyId"/>）。</summary>
+        public int HudId { get; private set; }
         /// <summary>敵人數值。</summary>
         public EnemyData Data => data;
         /// <summary>目前 HP。</summary>
@@ -91,6 +99,7 @@ namespace EdenFall.Combat
             _rb = GetComponent<Rigidbody2D>();
             _rb.freezeRotation = true;
             _colliders = GetComponentsInChildren<Collider2D>();
+            HudId = ++s_nextHudId;
             if (data != null) Hp = data.MaxHp;
             SetFacing(Facing);
         }
@@ -104,6 +113,7 @@ namespace EdenFall.Combat
             _stunLeft = 0f;
             _hitstunLeft = 0f;
             ClearWet();
+            PublishHudStatus();
         }
 
         /// <summary>
@@ -118,13 +128,25 @@ namespace EdenFall.Combat
             Debug.Log($"[Wet] {data.DisplayName} {(started ? "淋濕" : "淋濕重置")} {duration:F1}s（有效護甲 {CombatDamageCalculator.EffectiveDefense(data.Defense, ArmorBroken, true)}、移速 ×{Wet.MoveSpeedMultiplier:F2}、前搖 ×{Wet.StartupTimeScale:F2}；t={Time.time:F2}）");
 #endif
             if (started) WetChanged?.Invoke(true);
+            PublishHudStatus();
             return true;
         }
 
         /// <summary>立即清除淋濕（死亡、戰後）。</summary>
         public void ClearWet()
         {
-            if (_wet != null && _wet.Clear()) WetChanged?.Invoke(false);
+            if (_wet != null && _wet.Clear())
+            {
+                WetChanged?.Invoke(false);
+                PublishHudStatus();
+            }
+        }
+
+        /// <summary>把目前 HP／破甲／淋濕以純資料快照發布給 HUD（<see cref="BattleEvents.EnemyStatusChanged"/>）。</summary>
+        private void PublishHudStatus()
+        {
+            if (data == null) return;
+            BattleEvents.RaiseEnemyStatusChanged(new EnemyHudStatus(HudId, data.DisplayName, data.Tier, Hp, data.MaxHp, ArmorBroken, IsWet, WetRemaining));
         }
 
         /// <summary>設定面向（+1 右、-1 左），只翻轉 Visuals。</summary>
@@ -168,6 +190,7 @@ namespace EdenFall.Combat
                 Debug.Log($"[Wet] {(data != null ? data.DisplayName : name)} 變乾（t={Time.time:F2}）");
 #endif
                 WetChanged?.Invoke(false);
+                PublishHudStatus();
             }
         }
 
@@ -217,6 +240,7 @@ namespace EdenFall.Combat
             if (stun > 0f) Stun(stun);
             else if (!IsStunned && !HasSuperArmor) _hitstunLeft = hitstunDuration;
             if (info.Source != null) ApplyKnockback(info.Source.Root.position.x <= transform.position.x ? 1 : -1, hitstunDuration);
+            PublishHudStatus();
             if (!HasSuperArmor) Interrupted?.Invoke();
             return true;
         }
@@ -250,6 +274,7 @@ namespace EdenFall.Combat
                 if (col != null) col.enabled = false;
             }
             _rb.bodyType = RigidbodyType2D.Kinematic;
+            PublishHudStatus();
             Died?.Invoke(this);
             Destroy(gameObject, despawnDelay);
         }
