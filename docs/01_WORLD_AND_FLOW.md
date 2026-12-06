@@ -247,3 +247,13 @@ flowchart TD
   - **Phase 4**：替換為完整自製分支對話模組 `DialogueModule`（實作 `IDialogueService`）。
 - **運行規範**：外部系統僅依賴 `IDialogueService`；對話啟動時 `GameStateManager` 切至 `Dialogue`（Action Map 切 `UI`，鎖定探索移動與 ESC 暫停），結束時切回 `Exploration` 並發布 `OnDialogueEnded(DialogueResult)`；是否觸發強制戰由訂閱端 `ScriptedEncounter` 決定，對話模組本身不發起戰鬥。
 - **對話內容資料**：台詞與資料指令寫在 `DialogueData`（`ScriptableObject`，存放於 `Assets/Data/Dialogue/`）；Phase 4 的分支結構以擴充欄位加入，不改既有欄位意義，確保 Phase 2 寫好的內容資料可沿用。
+
+### 6.1 分支對話格式與播放規則（Phase 4，`DialogueModule`）
+- **台詞（`DialogueLine`）擴充欄位**：`id`（跳轉標籤，同一份內不重複）、`conditions`（`StateCondition`，不成立則跳過此句）、`commands`（播到此句時排入）、`choices`（此句播完後讓玩家選擇）、`next`（無選項時播完跳去哪；未設定＝下一句）。
+- **選項（`DialogueChoice`）**：`text`、`conditions`（不成立時依 `whenUnavailable` 隱藏或反灰）、`commands`（選後排入）、`resultCode`（選後覆寫結果代碼）、`next`（未設定＝接此句的下一句）。
+- **跳轉（`DialogueJump`）**：`targetDialogue`（可跨到另一份 `DialogueData`，分支多時拆檔用）＋`targetLabel`（空＝目標第一句；`END`＝結束對話）。找不到標籤時記警告並結束對話。
+- **指令執行時機**：途經的句子與選到的選項，其指令依發生順序排入；對話**正常結束**時才執行，接著執行途經每份 `DialogueData` 的 `commandsOnComplete`（依途經順序，每份一次）。被讀檔／回標題中止時一律不執行。
+- **結果代碼**：最後一個有填 `resultCode` 的選項優先，否則取結束時所在那份對話資料的 `resultCode`。`DialogueResult.Source` 固定為起始那份資料，供訂閱端比對。
+- **防軟鎖**：某句的選項全部不可選時，視為沒有選項直接往下播並記警告。
+- **操作**：逐字顯示中按推進鍵（`Space`／`Enter`／`LMB`）先顯示整句；選項以滑鼠點擊，或方向鍵上下＋`Enter` 確認。
+- **擴充方式**：新指令類型只能加在 `DialogueCommandType` 列舉尾端，並在 `DialogueModule.RegisterCommandHandler`（或 `DialogueCommandExecutor.CreateDefault`）註冊處理函式；更換對話框外觀時繼承 `DialogueViewBase`；對話專用條件換 `IDialogueConditionEvaluator` 實作。播放規則由 EditMode 測試 `DialogueModuleTests` 覆蓋。
