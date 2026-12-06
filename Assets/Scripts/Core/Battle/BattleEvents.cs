@@ -21,11 +21,17 @@ namespace EdenFall.Core
         public static event Action RetreatRequested;
         /// <summary>勝利掉落已發放（實際發放數, 因上限未發放數）。</summary>
         public static event Action<int, int> LootGranted;
+        /// <summary>敵方 HUD 狀態變化（生成、受傷、破甲、淋濕開始／重置／變乾、死亡）。純資料，供 BattleHUD 使用。</summary>
+        public static event Action<EnemyHudStatus> EnemyStatusChanged;
+        /// <summary>Boss 階段變化（敵人編號, 新階段）。Boss 生成時以 <see cref="BossHudPhase.One"/> 發布一次。</summary>
+        public static event Action<int, BossHudPhase> BossPhaseChanged;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             LootGranted = null;
+            EnemyStatusChanged = null;
+            BossPhaseChanged = null;
             BattleRequested = null;
             BattleStarted = null;
             BattleEnded = null;
@@ -50,5 +56,11 @@ namespace EdenFall.Core
 
         /// <summary>發布掉落結果。</summary>
         public static void RaiseLootGranted(int granted, int overflow) => LootGranted?.Invoke(granted, overflow);
+
+        /// <summary>發布敵方 HUD 狀態。</summary>
+        public static void RaiseEnemyStatusChanged(in EnemyHudStatus status) => EnemyStatusChanged?.Invoke(status);
+
+        /// <summary>發布 Boss 階段變化。</summary>
+        public static void RaiseBossPhaseChanged(int enemyId, BossHudPhase phase) => BossPhaseChanged?.Invoke(enemyId, phase);
     }
 }
