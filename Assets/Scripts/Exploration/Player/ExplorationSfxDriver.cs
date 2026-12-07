@@ -19,8 +19,11 @@ namespace EdenFall.Exploration
         [SerializeField, Min(0.1f), Tooltip("步距（公尺）：水平移動累計到這個距離播一次腳步。")]
         private float strideLength = 1.6f;
 
-        [SerializeField, Range(0f, 1f), Tooltip("起步時預先累計的步距比例：越大，第一步越快出現。")]
+        [SerializeField, Range(0f, 1f), Tooltip("落地後預先累計的步距比例：越大，落地後第一步越快出現（不設 1，避免與落地音同時響）。")]
         private float firstStepFraction = 0.5f;
+
+        [SerializeField, Range(0f, 1f), Tooltip("從靜止起步時預先累計的步距比例：1 = 一動就播第一步（快速點按移動鍵「蹭著走」時每一小段都有腳步聲）。")]
+        private float standstillStartFraction = 1f;
 
         [SerializeField, Min(0f), Tooltip("水平速度低於此值（公尺／秒）視為停下，不播腳步並重置步距。")]
         private float minFootstepSpeed = 0.5f;
@@ -113,7 +116,7 @@ namespace EdenFall.Exploration
             float horizontalSpeed = new Vector2(velocity.x, velocity.z).magnitude;
             if (horizontalSpeed < minFootstepSpeed)
             {
-                _strideAccumulated = FootstepRules.StartValue(strideLength, firstStepFraction);
+                _strideAccumulated = FootstepRules.StartValue(strideLength, standstillStartFraction);
                 return;
             }
 
@@ -123,7 +126,7 @@ namespace EdenFall.Exploration
 
         private void ResetMovementTracking()
         {
-            _strideAccumulated = FootstepRules.StartValue(strideLength, firstStepFraction);
+            _strideAccumulated = FootstepRules.StartValue(strideLength, standstillStartFraction);
             _peakFallSpeed = 0f;
             _wasGrounded = true;
         }
