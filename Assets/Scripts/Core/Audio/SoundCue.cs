@@ -27,6 +27,12 @@ namespace EdenFall.Core
         [SerializeField, Range(0f, 1f), Tooltip("0 = 2D（不分左右遠近，戰鬥與 UI 用）；1 = 完全 3D 定位。")]
         private float spatialBlend;
 
+        [SerializeField, Min(0f), Tooltip("最長播放秒數（以音檔時間計）；0 = 播完整個音檔。用來讓音效長度對齊動作，避免動作結束了聲音還在拖。")]
+        private float maxDuration;
+
+        [SerializeField, Min(0f), Tooltip("截短時，在最長秒數之前的淡出長度（秒）；只在最長播放秒數大於 0 時有作用。")]
+        private float fadeOutDuration = 0.1f;
+
         /// <summary>候選音檔。</summary>
         public AudioClip[] Clips => clips;
         /// <summary>音量（0～1）。</summary>
@@ -39,6 +45,10 @@ namespace EdenFall.Core
         public float MinInterval => minInterval;
         /// <summary>2D／3D 比例。</summary>
         public float SpatialBlend => spatialBlend;
+        /// <summary>最長播放秒數（0 = 不截短）。</summary>
+        public float MaxDuration => maxDuration;
+        /// <summary>截短前的淡出長度（秒）。</summary>
+        public float FadeOutDuration => fadeOutDuration;
 
         /// <summary>播放（不指定位置）。</summary>
         public void Play()

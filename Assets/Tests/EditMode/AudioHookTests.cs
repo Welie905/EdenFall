@@ -5,7 +5,7 @@ using NUnit.Framework;
 namespace EdenFall.Tests.EditMode
 {
     /// <summary>
-    /// 音效掛點的純邏輯：選音檔不連續重複、音高範圍、節流、搶聲道，以及敵人快照比對出的音效事件。
+    /// 音效掛點的純邏輯：選音檔不連續重複、音高範圍、節流、搶聲道、截短淡出，以及敵人快照比對出的音效事件。
     /// </summary>
     public class AudioHookTests
     {
@@ -144,6 +144,37 @@ namespace EdenFall.Tests.EditMode
         public void EnemyDiff_AlreadyDead_Silent()
         {
             Assert.AreEqual(EnemySoundEvent.None, EnemyStatusDiff.Compare(true, Status(0), Status(0)));
+        }
+
+        // ---- 截短與淡出 ----
+
+        [Test]
+        public void Envelope_NoMaxDuration_AlwaysFull()
+        {
+            Assert.AreEqual(1f, SoundCueRules.EnvelopeGain(5f, 0f, 0.1f));
+            Assert.IsFalse(SoundCueRules.ShouldCutOff(5f, 0f));
+        }
+
+        [Test]
+        public void Envelope_BeforeFade_Full_ThenLinearToZero()
+        {
+            Assert.AreEqual(1f, SoundCueRules.EnvelopeGain(0.2f, 0.4f, 0.1f), 1e-5f);
+            Assert.AreEqual(0.5f, SoundCueRules.EnvelopeGain(0.35f, 0.4f, 0.1f), 1e-5f);
+            Assert.AreEqual(0f, SoundCueRules.EnvelopeGain(0.4f, 0.4f, 0.1f), 1e-5f);
+        }
+
+        [Test]
+        public void Envelope_FadeLongerThanMax_FadesFromStart()
+        {
+            Assert.AreEqual(0.5f, SoundCueRules.EnvelopeGain(0.1f, 0.2f, 1f), 1e-5f);
+        }
+
+        [Test]
+        public void Envelope_ZeroFade_HardCut()
+        {
+            Assert.AreEqual(1f, SoundCueRules.EnvelopeGain(0.39f, 0.4f, 0f));
+            Assert.IsTrue(SoundCueRules.ShouldCutOff(0.4f, 0.4f));
+            Assert.IsFalse(SoundCueRules.ShouldCutOff(0.39f, 0.4f));
         }
     }
 }

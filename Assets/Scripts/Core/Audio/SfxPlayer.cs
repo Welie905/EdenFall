@@ -7,6 +7,7 @@ namespace EdenFall.Core
     /// <summary>
     /// 音效播放器（Bootstrap 常駐，放在場景根層，不要放在 AudioManager 底下）：
     /// 預建一組 AudioSource 聲道重複使用，全部輸出到 SFX Mixer 群組；聲道滿時搶最早開始的那個。
+    /// SoundCue 設了最長播放秒數時，依音檔播放位置淡出並停止（暫停時音檔位置不前進，截短也跟著停）。
     /// 以 <see cref="ISfxPlayer"/> 註冊到 <see cref="CoreServices"/>，各模組透過 <see cref="SoundCue.Play()"/> 使用。
     /// </summary>
     public sealed class SfxPlayer : MonoBehaviour, ISfxPlayer
@@ -20,7 +21,15 @@ namespace EdenFall.Core
         private AudioSource[] _voices;
         private float[] _voiceStartTimes;
         private bool[] _voiceBusy;
+        private VoiceEnvelope[] _envelopes;
         private readonly Dictionary<SoundCue, CueState> _cueStates = new Dictionary<SoundCue, CueState>();
+
+        private struct VoiceEnvelope
+        {
+            public float BaseVolume;
+            public float MaxDuration;
+            public float FadeOutDuration;
+        }
 
         private struct CueState
         {
@@ -33,6 +42,7 @@ namespace EdenFall.Core
             _voices = new AudioSource[voiceCount];
             _voiceStartTimes = new float[voiceCount];
             _voiceBusy = new bool[voiceCount];
+            _envelopes = new VoiceEnvelope[voiceCount];
             for (int i = 0; i < voiceCount; i++)
             {
                 var voice = new GameObject($"SfxVoice_{i:00}");
@@ -53,6 +63,26 @@ namespace EdenFall.Core
         private void OnDestroy()
         {
             CoreServices.Unregister<ISfxPlayer>(this);
+        }
+
+        private void Update()
+        {
+            for (int i = 0; i < _voices.Length; i++)
+            {
+                VoiceEnvelope envelope = _envelopes[i];
+                if (envelope.MaxDuration <= 0f) continue;
+                AudioSource source = _voices[i];
+                if (!source.isPlaying) continue;
+
+                float clipTime = source.time;
+                if (SoundCueRules.ShouldCutOff(clipTime, envelope.MaxDuration))
+                {
+                    source.Stop();
+                    continue;
+                }
+                source.volume = envelope.BaseVolume *
+                                SoundCueRules.EnvelopeGain(clipTime, envelope.MaxDuration, envelope.FadeOutDuration);
+            }
         }
 
         /// <inheritdoc />
@@ -84,6 +114,12 @@ namespace EdenFall.Core
             if (position.HasValue) source.transform.position = position.Value;
             source.Play();
 
+            _envelopes[voiceIndex] = new VoiceEnvelope
+            {
+                BaseVolume = cue.Volume,
+                MaxDuration = cue.MaxDuration,
+                FadeOutDuration = cue.FadeOutDuration
+            };
             _voiceStartTimes[voiceIndex] = now;
             _cueStates[cue] = new CueState { LastPlayTime = now, LastClipIndex = clipIndex };
         }
