@@ -12,9 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4cd2093d2612ba740a1499e7b00ec99c, type: 3}
   m_Name: SFX_Explore_Footstep
   m_EditorClassIdentifier: EdenFall.Core::EdenFall.Core.SoundCue
-  clips: []
-  volume: 0.6
+  clips:
+  - {fileID: 8300000, guid: 7d5ac6d44a742ae4c8cbe50255d45066, type: 3}
+  volume: 0.5
   pitchMin: 0.9
   pitchMax: 1.1
   minInterval: 0.1
   spatialBlend: 0
+  maxDuration: 0.3
+  fadeOutDuration: 0.1

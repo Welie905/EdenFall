@@ -77,6 +77,16 @@ namespace EdenFall.Tests.EditMode
             Assert.AreEqual(0f, FootstepRules.StartValue(0f, 0.5f));
         }
 
+        [Test]
+        public void StartValue_FullFraction_FirstFrameOfMovementSteps()
+        {
+            // 靜止起步比例 1：一動就出第一步（蹭著走時每一小段移動都有腳步聲）。
+            float acc = FootstepRules.StartValue(1.6f, 1f);
+            acc = FootstepRules.Advance(acc, 5f / 60f, 1.6f, out bool step);
+            Assert.IsTrue(step);
+            Assert.Less(acc, 1.6f);
+        }
+
         [TestCase(5.5f, 3f, true)]
         [TestCase(3f, 3f, true)]
         [TestCase(2.9f, 3f, false)]

@@ -39,10 +39,20 @@
 | SFX_Player_HealComplete.mp3 | SFX_Player_HealComplete | magic-heal-bloom（治癒花開） | https://sound-effects.casper.tw/audio/magic-heal-bloom.6abdfe9e.mp3 |
 | SFX_Player_HealInterrupted.mp3 | SFX_Player_HealInterrupted | ui-error-blip-low（低沉錯誤提示音） | https://sound-effects.casper.tw/audio/ui-error-blip-low.129866f5.mp3 |
 | SFX_Player_Hurt.mp3 | SFX_Player_Hurt | impact-punch-light（輕快刺拳） | https://sound-effects.casper.tw/audio/impact-punch-light.85b77225.mp3 |
-| SFX_Player_Jump.mp3 | SFX_Player_Jump | jump-square-wave-bloop（方波跳躍聲） | https://sound-effects.casper.tw/audio/jump-square-wave-bloop.8a9db656.mp3 |
+| SFX_Player_Jump.mp3 | SFX_Player_Jump、SFX_Explore_Jump | jump-square-wave-bloop（方波跳躍聲） | https://sound-effects.casper.tw/audio/jump-square-wave-bloop.8a9db656.mp3 |
 
-## 專案自製
+### 第二批：UI 與 3D 探索音效（2026-12-07 下載）
 
-| 專案檔名 | 說明 |
-|---|---|
-| `Assets/Art/Audio/SFX/SFX_Placeholder_Beep.wav` | 測試用嗶聲，專案內自行產生，無外部授權。正式音檔補齊後移除。 |
+探索跳躍（SFX_Explore_Jump）沿用第一批的 SFX_Player_Jump.mp3，不另存檔案。
+
+| 專案檔名（`Assets/Art/Audio/SFX/`） | 使用的 SoundCue（`Assets/Data/Audio/`） | 原始檔名（網站上的名稱） | 下載網址 |
+|---|---|---|---|
+| SFX_UI_Click.mp3 | SFX_UI_Click | ui-click-electronic（電子按鍵聲） | https://sound-effects.casper.tw/audio/ui-click-electronic.1d9eb5ef.mp3 |
+| SFX_UI_Hover.mp3 | SFX_UI_Hover | fantasy-marker-crisp（清脆標記音） | https://sound-effects.casper.tw/audio/fantasy-marker-crisp.b432368e.mp3 |
+| SFX_Explore_Footstep.mp3 | SFX_Explore_Footstep | step-dress-hall（皮鞋走廊腳步聲） | https://sound-effects.casper.tw/audio/step-dress-hall.eb8f77f4.mp3 |
+| SFX_Explore_Land.mp3 | SFX_Explore_Land | react-heartbeat-chest-knock（單次心跳） | https://sound-effects.casper.tw/audio/react-heartbeat-chest-knock.916b70bb.mp3 |
+| SFX_Explore_Pickup.mp3 | SFX_Explore_Pickup | arcade-coin-sparkle（硬幣閃亮聲） | https://sound-effects.casper.tw/audio/arcade-coin-sparkle.5af6c262.mp3 |
+| SFX_Explore_Refill.mp3 | SFX_Explore_Refill | sleigh-bells-wood-rattle（木板撞鈴） | https://sound-effects.casper.tw/audio/sleigh-bells-wood-rattle.fda53371.mp3 |
+| SFX_Explore_Throw.mp3 | SFX_Explore_Throw | whoosh-golf-club（高爾夫揮桿弧線） | https://sound-effects.casper.tw/audio/whoosh-golf-club.049db12b.mp3 |
+| SFX_Explore_ThrowImpact.mp3 | SFX_Explore_ThrowImpact | cartoon-bat-swat-boing（卡通球棒打擊聲） | https://sound-effects.casper.tw/audio/cartoon-bat-swat-boing.db191e4c.mp3 |
+| SFX_Explore_Portal.mp3 | SFX_Explore_Portal | fantasy-teleport-flash（閃光傳送） | https://sound-effects.casper.tw/audio/fantasy-teleport-flash.262f4e48.mp3 |
