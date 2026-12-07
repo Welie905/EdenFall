@@ -50,6 +50,27 @@ namespace EdenFall.Core
             return oldest;
         }
 
+        /// <summary>
+        /// 截短音效的音量倍率：<paramref name="maxDuration"/> 不大於 0 時恆為 1；
+        /// 否則在 (maxDuration − fadeOut) 之前為 1，之後線性降到 maxDuration 時的 0，超過後為 0。
+        /// </summary>
+        public static float EnvelopeGain(float clipTime, float maxDuration, float fadeOutDuration)
+        {
+            if (maxDuration <= 0f) return 1f;
+            if (clipTime >= maxDuration) return 0f;
+            float fade = fadeOutDuration < maxDuration ? fadeOutDuration : maxDuration;
+            if (fade <= 0f) return 1f;
+            float fadeStart = maxDuration - fade;
+            if (clipTime <= fadeStart) return 1f;
+            return (maxDuration - clipTime) / fade;
+        }
+
+        /// <summary>播放位置已達最長秒數、應停止時回傳 true（<paramref name="maxDuration"/> 不大於 0 時永不截短）。</summary>
+        public static bool ShouldCutOff(float clipTime, float maxDuration)
+        {
+            return maxDuration > 0f && clipTime >= maxDuration;
+        }
+
         private static int ScaleToIndex(float random01, int count)
         {
             int index = (int)(Clamp01(random01) * count);
