@@ -12,9 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4cd2093d2612ba740a1499e7b00ec99c, type: 3}
   m_Name: SFX_Explore_ThrowImpact
   m_EditorClassIdentifier: EdenFall.Core::EdenFall.Core.SoundCue
-  clips: []
-  volume: 1
+  clips:
+  - {fileID: 8300000, guid: 684fe55aeaf685d43865146f64cfbe93, type: 3}
+  volume: 0.5
   pitchMin: 0.9
   pitchMax: 1.1
   minInterval: 0.05
   spatialBlend: 1
+  maxDuration: 0
+  fadeOutDuration: 0.1

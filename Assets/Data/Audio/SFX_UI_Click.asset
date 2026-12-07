@@ -13,9 +13,11 @@ MonoBehaviour:
   m_Name: SFX_UI_Click
   m_EditorClassIdentifier: EdenFall.Core::EdenFall.Core.SoundCue
   clips:
-  - {fileID: 8300000, guid: 98dc18344049a2845b1efc839d348b66, type: 3}
-  volume: 1
-  pitchMin: 2
-  pitchMax: 2
+  - {fileID: 8300000, guid: de2673971500af04b8e7bef04cfba873, type: 3}
+  volume: 0.5
+  pitchMin: 1
+  pitchMax: 1
   minInterval: 0.05
   spatialBlend: 0
+  maxDuration: 0
+  fadeOutDuration: 0.1
