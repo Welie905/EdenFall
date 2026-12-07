@@ -13,9 +13,11 @@ MonoBehaviour:
   m_Name: SFX_Player_Hurt
   m_EditorClassIdentifier: EdenFall.Core::EdenFall.Core.SoundCue
   clips:
-  - {fileID: 8300000, guid: 98dc18344049a2845b1efc839d348b66, type: 3}
-  volume: 1
-  pitchMin: 0.6
-  pitchMax: 0.6
+  - {fileID: 8300000, guid: 8391dac4e0dac8149b395f0909504b70, type: 3}
+  volume: 0.5
+  pitchMin: 1
+  pitchMax: 1
   minInterval: 0.05
   spatialBlend: 0
+  maxDuration: 0
+  fadeOutDuration: 0.1
