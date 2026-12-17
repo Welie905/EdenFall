@@ -13298,6 +13298,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: EdenFall.Core::EdenFall.Core.HitStopController
   hitStopEnabled: 1
   maxDuration: 0.3
+  logHitStops: 1
 --- !u!1 &930084578
 GameObject:
   m_ObjectHideFlags: 0
@@ -23941,11 +23942,12 @@ MonoBehaviour:
   moveSpeed: 5
   turnSpeed: 720
   jumpVelocity: 5.5
-  groundCheckRadius: 0.25
+  groundCheckRadius: 0.3
   groundCheckDistance: 0.15
   groundLayers:
     serializedVersion: 2
     m_Bits: 4294951359
+  ledgePushSpeed: 1.5
 --- !u!4 &1866146186
 Transform:
   m_ObjectHideFlags: 0
@@ -23971,7 +23973,7 @@ CapsuleCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1866146184}
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 13400000, guid: 740fd0debad467a4495bb19bc37a8381, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -24095,6 +24097,7 @@ MonoBehaviour:
   footstepCue: {fileID: 11400000, guid: 1a3847ffff860bb48977ba80686839a0, type: 2}
   strideLength: 1.6
   firstStepFraction: 0.5
+  standstillStartFraction: 1
   minFootstepSpeed: 0.5
   jumpCue: {fileID: 11400000, guid: 07e18886bcb76584b8cabbb8c192103c, type: 2}
   landCue: {fileID: 11400000, guid: c1c6855e5289be64289db7328697944f, type: 2}
