@@ -36,6 +36,8 @@ namespace EdenFall.Exploration
 
         [SerializeField, Tooltip("視為地面的 Layer（不要包含 Player3D 與 2D 戰鬥層）。")]
         private LayerMask groundLayers = ~0;
+        [SerializeField, Min(0f), Tooltip("身體只有邊緣架在箱角上（地面判定沒命中）時，往外推開的水平速度（公尺／秒）；0 = 關閉。")]
+        private float ledgePushSpeed = 1.5f;
 
         private Rigidbody _rb;
         private Collider _collider;
@@ -113,6 +115,8 @@ namespace EdenFall.Exploration
             Vector3 velocity = _rb.linearVelocity;
             velocity.x = direction.x * moveSpeed;
             velocity.z = direction.z * moveSpeed;
+            if (!IsGrounded && TryGetLedgeContact(out Vector3 contact))
+                velocity += LedgeRules.PushVelocity(_collider.bounds.center, contact, velocity.y, ledgePushSpeed);
             bool jumped = _jumpQueued && IsGrounded;
             if (jumped) velocity.y = jumpVelocity;
             _jumpQueued = false;
@@ -205,6 +209,20 @@ namespace EdenFall.Exploration
             Vector3 origin = new Vector3(bounds.center.x, bounds.min.y + groundCheckRadius + 0.05f, bounds.center.z);
             return Physics.SphereCast(origin, groundCheckRadius, Vector3.down, out _, groundCheckDistance + 0.05f,
                 groundLayers, QueryTriggerInteraction.Ignore);
+        }
+
+        /// <summary>以接近身體寬度的球往下掃，找出地面判定漏掉、但身體邊緣正架著的接觸點。</summary>
+        private bool TryGetLedgeContact(out Vector3 point)
+        {
+            point = default;
+            if (ledgePushSpeed <= 0f || _collider == null) return false;
+            Bounds bounds = _collider.bounds;
+            float radius = Mathf.Min(bounds.extents.x, bounds.extents.z) * 0.95f;
+            Vector3 origin = new Vector3(bounds.center.x, bounds.min.y + radius + 0.05f, bounds.center.z);
+            if (!Physics.SphereCast(origin, radius, Vector3.down, out RaycastHit hit, groundCheckDistance + 0.05f,
+                    groundLayers, QueryTriggerInteraction.Ignore)) return false;
+            point = hit.point;
+            return true;
         }
     }
 }
