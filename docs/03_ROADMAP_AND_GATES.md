@@ -120,7 +120,7 @@
 
 ### Phase 4 驗收閘門
 - [x] `IDialogueService` 替換過程無需修改 `Exploration`、`Combat`、`Core` 任一行業務邏輯；Phase 2 建立的 `DialogueData` 內容資產不需重做即可在 `DialogueModule` 播放。（2026-12-06 實機驗證：`Exploration`／`Combat` 零改動；`Core` 只做格式擴充（`DialogueData` 新增分支欄位、`DialogueResult` 新增可指定結果代碼的建構子），介面不變；既有 8 份對話資產經 EditMode 測試逐句比對一致，並實機走完 `SC003` 換證、`SC004` 交證開戰、戰敗後重新觸發組長戰）
-- [ ] **效能驗收**：在負責人筆電上以正式 Release 版遊玩，全程 ≥60fps（目標 100+）；連續遊玩 30 分鐘，記憶體不持續上升；TMP 字型已改用預先烘焙的固定字集。（2026-12-06 首次基準：筆電 RTX 3050 Laptop、1920×1080、高畫質、VSync 關、FPS 無上限，灰盒場景下標題 294／組長戰 322／通關畫面 398 fps；美術進場後須重測）
+- [ ] **效能驗收**：在負責人筆電上以正式 Release 版遊玩，全程 ≥60fps（目標 100+）；連續遊玩 30 分鐘，記憶體不持續上升；TMP 字型已改用預先烘焙的固定字集。（2026-12-06 首次基準：筆電 RTX 3050 Laptop、1920×1080、高畫質、VSync 關、FPS 無上限，灰盒場景下標題 294／組長戰 322／通關畫面 398 fps；美術進場後須重測）（2026-12-17 字型：`Font_Main_SDF` 改為 Static，字集 `Charset_Main.txt`＝Big5 常用字 5,401＋英數標點＋專案現有文字，共 5,575 字、單張 4096 字圖；罕見字由 Dynamic 備援 `Font_Main_SDF_Fallback` 現場補。正式文本定案後執行選單「EdenFall/重新烘焙主字型」補字一次；`CharsetTests` 會在有新字未烘焙時失敗）
 - [ ] **Release `.exe` 實機通關驗證**：從獨立匯出的 Windows 64-bit 執行檔（目前為 Mono；若 final version 改用 IL2CPP，須以 IL2CPP 執行檔重驗此項）（非唯讀或需提權路徑下執行）由 `Bootstrap` → `Title` 新開遊戲一路破關擊敗 `SC007_BossChamber` 並返回 `Title`，全程無軟鎖、存讀檔正常、Debug 熱鍵已完全剝離。
 
 ---

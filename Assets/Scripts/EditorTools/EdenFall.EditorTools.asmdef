@@ -1,7 +1,10 @@
 {
     "name": "EdenFall.EditorTools",
     "rootNamespace": "EdenFall.EditorTools",
-    "references": [],
+    "references": [
+        "EdenFall.Core",
+        "Unity.TextMeshPro"
+    ],
     "includePlatforms": [
         "Editor"
     ],
