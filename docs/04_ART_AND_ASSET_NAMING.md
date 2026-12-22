@@ -10,7 +10,7 @@
 1. **空間維度與表現形式**：
    - **物理與空間本質**：全探索場景皆為真實 **3D 空間**（使用 3D `Collider`、3D `Rigidbody` 與 3D 跳躍高度）。
    - **視覺組成**：
-     - **主角（探索）**：**8 方向 2D 逐幀動畫**（置於 `Player3DRoot/Visuals`，面向攝影機）。美術畫 5 個方向（`Front`、`FrontSide`、`Side`、`BackSide`、`Back`，名稱帶 `Side` 者一律朝右），朝左由程式水平翻轉。主角掛 `PlayerMapSprite`（不掛 `BillboardToCamera`）：圖片保持直立並依鏡頭俯角拉高，避免靠牆時後仰插進牆裡。每格 256×320、每列 9 格、10 fps，腳底中心固定在格子水平正中、離下緣 16 px。
+     - **主角（探索）**：**8 方向 2D 逐幀動畫**（置於 `Player3DRoot/Visuals`，面向攝影機）。美術畫 5 個方向（`Front`、`FrontSide`、`Side`、`BackSide`、`Back`，名稱帶 `Side` 者一律朝右），朝左由程式水平翻轉。主角掛 `PlayerMapSprite`（不掛 `BillboardToCamera`）：圖片保持直立並依鏡頭俯角拉高，避免靠牆時後仰插進牆裡。影子由另一片只投影的 `SpriteShadow` 用同一格圖投出人形，水平對準場景的 Directional Light。每格 256×320、每列 9 格、10 fps，腳底中心固定在格子水平正中、離下緣 16 px。
      - **環境與場景物件**：採用 **2.5D 圖層堆疊**（多個 2D Sprite / Quad / Plane 依前後景深 Z 軸錯落擺放，營造立體層次）。
      - **NPC（地圖內）**：**固定位置、不會移動的 2D 立繪圖片**（掛載 `BillboardToCamera`）。
 2. **斜 45° 俯視攝影機與 Billboard 防穿幫規則**：

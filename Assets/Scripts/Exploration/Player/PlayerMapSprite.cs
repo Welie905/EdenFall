@@ -42,6 +42,9 @@ namespace EdenFall.Exploration
         [SerializeField, Tooltip("玩家的 Rigidbody（朝向與速度來源）。")]
         private Rigidbody body;
 
+        [SerializeField, Tooltip("只投影、不顯示的 Quad；用角色當下那格圖投出人形影子。")]
+        private MeshRenderer shadowCaster;
+
         [SerializeField, Tooltip("待機動畫。")]
         private DirectionSet idle;
 
@@ -66,6 +69,7 @@ namespace EdenFall.Exploration
         private MeshRenderer _renderer;
         private MaterialPropertyBlock _block;
         private ExplorationController _player;
+        private Light _sun;
         private float _time;
         private bool _running;
 
@@ -96,6 +100,8 @@ namespace EdenFall.Exploration
             _block.SetTexture(BaseMapId, sheet);
             _block.SetVector(BaseMapStId, MapSpriteRules.FrameScaleOffset((int)(_time * framesPerSecond), frameCount, mirrored));
             _renderer.SetPropertyBlock(_block);
+            shadowCaster.SetPropertyBlock(_block);
+            FaceShadowToSun(cam.transform.forward);
         }
 
         private void FaceCamera(Vector3 cameraAngles)
@@ -105,6 +111,24 @@ namespace EdenFall.Exploration
             transform.SetPositionAndRotation(
                 body.transform.position + Vector3.up * ((0.5f - footLine) * height),
                 Quaternion.Euler(0f, cameraAngles.y, 0f));
+        }
+
+        private void FaceShadowToSun(Vector3 cameraForward)
+        {
+            // 換關時舊場景的光會被銷毀，這裡就重新找。
+            if (_sun == null) _sun = FindSun();
+            Transform shadow = shadowCaster.transform;
+            shadow.localScale = new Vector3(cellSize.x, cellSize.y, 1f);
+            shadow.SetPositionAndRotation(
+                body.transform.position + Vector3.up * ((0.5f - footLine) * cellSize.y),
+                MapSpriteRules.ShadowRotation(_sun != null ? _sun.transform.forward : cameraForward, cameraForward));
+        }
+
+        private static Light FindSun()
+        {
+            foreach (Light candidate in FindObjectsByType<Light>())
+                if (candidate.type == LightType.Directional) return candidate;
+            return null;
         }
     }
 }

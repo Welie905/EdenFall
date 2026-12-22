@@ -34,6 +34,15 @@ namespace EdenFall.Tests.EditMode
             Assert.AreEqual(MapSpriteDirection.Back, MapSpriteRules.Resolve(Vector3.right, new Vector3(1f, -1f, 0f), out _));
         }
 
+        [TestCase(1f, -1f, 0.5f, 1f, 0.5f)]
+        [TestCase(1f, -1f, -0.5f, -1f, 0.5f)]
+        [TestCase(0f, -1f, 0f, 0f, 1f)]
+        public void ShadowRotation_FacesLightButNeverFlipsAgainstCamera(float x, float y, float z, float expectedX, float expectedZ)
+        {
+            Vector3 forward = MapSpriteRules.ShadowRotation(new Vector3(x, y, z), TiltedCamera) * Vector3.forward;
+            Assert.Less(Vector3.Distance(new Vector3(expectedX, 0f, expectedZ).normalized, forward), 1e-4f);
+        }
+
         [Test]
         public void FrameScaleOffset_LoopsAndMirrorsWithinSameCell()
         {

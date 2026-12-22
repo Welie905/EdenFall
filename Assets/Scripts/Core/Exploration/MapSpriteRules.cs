@@ -34,6 +34,21 @@ namespace EdenFall.Core
             return direction;
         }
 
+        /// <summary>
+        /// 投影用圖片的水平朝向：正對光線方向，影子才會是完整人形，不會因光從側面來而變成一條線。
+        /// 光線朝鏡頭照來時取反方向，避免影子的左右與畫面上的角色相反。
+        /// </summary>
+        /// <param name="lightForward">光線行進方向。</param>
+        /// <param name="cameraForward">鏡頭朝向。</param>
+        public static Quaternion ShadowRotation(Vector3 lightForward, Vector3 cameraForward)
+        {
+            lightForward.y = 0f;
+            cameraForward.y = 0f;
+            if (lightForward.sqrMagnitude < 0.0001f) lightForward = cameraForward;
+            if (Vector3.Dot(lightForward, cameraForward) < 0f) lightForward = -lightForward;
+            return Quaternion.LookRotation(lightForward, Vector3.up);
+        }
+
         /// <summary>計算橫向連續圖中某一格的貼圖縮放與位移（xy＝縮放、zw＝位移）。</summary>
         /// <param name="frame">第幾格（從 0 起，超過格數會循環）。</param>
         /// <param name="frameCount">總格數。</param>
