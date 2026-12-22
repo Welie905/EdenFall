@@ -184,3 +184,4 @@
 | 17 | 中文字型 | Noto Sans TC（SIL OFL 1.1） | 負責人授權由 Claude 決定 | — | [00](./00_ARCHITECTURE.md) §1 |
 | 18 | `CompanyName` | `Willowfish Studio`（2026-12-05） | 已定案 | — | [00](./00_ARCHITECTURE.md) §9 |
 | 19 | 發行編譯後端 | 暫定 Mono；IL2CPP 留待專題末期 final version 再評估（2026-12-06） | 已定案（暫定） | final version 打包前 | [00](./00_ARCHITECTURE.md) §9 |
+| 20 | 主角探索外觀 | 由 3D Model 改為 8 方向 2D 逐幀動畫（畫 5 向、左向翻轉）；跳躍與投擲動畫待美術補（2026-12-22） | 已定案 | — | [01](./01_WORLD_AND_FLOW.md) §6、[04](./04_ART_AND_ASSET_NAMING.md) §1 |

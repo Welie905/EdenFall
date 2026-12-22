@@ -24,7 +24,7 @@
   - 所有公開類別與關鍵方法需附中文 `/// <summary>`；所有 `[SerializeField] private` 欄位必須加上 `[Tooltip("...")]`。
 - **Prefab 與 2.5D 表現規範**：強制 **Root–Visuals 分離**（美術資產路徑與命名見 [04_ART_AND_ASSET_NAMING.md](./04_ART_AND_ASSET_NAMING.md)）。
   - `Root`：掛載 `Collider` / `Collider2D`、`Rigidbody` / `Rigidbody2D`、狀態機與核心控制腳本。
-  - `Visuals`：作為 `Root` 子物件，承載模型、Sprite、Animator 與特效。探索世界採 **3D 空間本質＋2.5D 圖層堆疊視覺**（主角為 3D Model、環境為多個 2D 圖層在 3D 空間堆疊、固定位置 NPC 為 2D 立繪並於 `Visuals` 掛載 `BillboardToCamera` 完全對齊斜 45° 攝影機平面）；2D 翻面與 Billboard 旋轉僅作用於 `Visuals`，嚴禁旋轉或翻轉 `Root` 碰撞體。2.5D 物件優先採 Alpha Clipping（Cutout）避免斜角半透明排序閃爍。
+  - `Visuals`：作為 `Root` 子物件，承載模型、Sprite、Animator 與特效。探索世界採 **3D 空間本質＋2.5D 圖層堆疊視覺**（主角為 8 方向 2D 逐幀動畫並同樣面向攝影機、環境為多個 2D 圖層在 3D 空間堆疊、固定位置 NPC 為 2D 立繪並於 `Visuals` 掛載 `BillboardToCamera` 完全對齊斜 45° 攝影機平面）；2D 翻面與 Billboard 旋轉僅作用於 `Visuals`，嚴禁旋轉或翻轉 `Root` 碰撞體。2.5D 物件優先採 Alpha Clipping（Cutout）避免斜角半透明排序閃爍。
 
 ---
 

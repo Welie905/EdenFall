@@ -10,7 +10,7 @@
 1. **空間維度與表現形式**：
    - **物理與空間本質**：全探索場景皆為真實 **3D 空間**（使用 3D `Collider`、3D `Rigidbody` 與 3D 跳躍高度）。
    - **視覺組成**：
-     - **主角（探索）**：**3D Model**（置於 `Player3DRoot/Visuals`）。
+     - **主角（探索）**：**8 方向 2D 逐幀動畫**（置於 `Player3DRoot/Visuals`，面向攝影機）。美術畫 5 個方向（`Front`、`FrontSide`、`Side`、`BackSide`、`Back`，名稱帶 `Side` 者一律朝右），朝左由程式水平翻轉。每格 256×320、每列 9 格、10 fps，腳底中心固定在格子水平正中、離下緣 16 px。
      - **環境與場景物件**：採用 **2.5D 圖層堆疊**（多個 2D Sprite / Quad / Plane 依前後景深 Z 軸錯落擺放，營造立體層次）。
      - **NPC（地圖內）**：**固定位置、不會移動的 2D 立繪圖片**（掛載 `BillboardToCamera`）。
 2. **斜 45° 俯視攝影機與 Billboard 防穿幫規則**：
@@ -37,7 +37,7 @@
 Assets/
 └── Art/
     ├── Characters/
-    │   ├── Player3D/          # 主角 3D 模型、貼圖、探索動畫
+    │   ├── PlayerMap/         # 主角探索用 8 方向 2D 逐幀動畫
     │   ├── Player2D/          # 主角 2D 戰鬥 Sprite 與幀動畫
     │   ├── Enemies3D/         # 探索地圖上的 3D 敵人外觀（3D Model 或 Billboard 立繪，形式待定）
     │   └── Enemies2D/         # 小怪、精英、組長、Boss 2D 戰鬥 Sprite 與動畫
@@ -93,7 +93,7 @@ Assets/
 | **對話 UI 立繪** | `Art/NPCs/Portraits/` | `Portrait_Quinnie_Normal.png`<br/>`Portrait_Quinnie_Happy.png`<br/>`Portrait_RebelLeader_Angry.png` | 標示角色名與情緒表情，供對話系統依表情切換 |
 | **2.5D 場景圖層物件** | `Art/Environments/SC00X_.../` | `Env_SC002_BG_Sky.png`<br/>`Env_SC002_Mid_Shelf_01.png`<br/>`Env_SC002_FG_Pillar_01.png` | 建議加上 `BG`（遠景）、`Mid`（中景）、`FG`（前景）方便圖層堆疊 |
 | **共通互動物件** | `Art/Environments/Common/` | `Prop_Portal_Gate.png`<br/>`Prop_SupplyPoint.png`<br/>`Prop_Throwable_Can.png` | 傳送門、補給點、可投擲道具 |
-| **主角 3D 模型** | `Art/Characters/Player3D/` | `Char_Player_3D.fbx` | 探索用 3D 角色模型與材質 |
+| **主角探索動畫** | `Art/Characters/PlayerMap/` | `Map_Player_Idle_Front.png`<br/>`Map_Player_Run_BackSide.png` | `Map_Player_[動作]_[方向].png`，規格見 §1 |
 | **2D 戰鬥角色圖** | `Art/Characters/Enemies2D/`<br/>`Art/Characters/Player2D/` | `Cbt_SodaBoss_Idle.png`<br/>`Cbt_Elite_Shield.png`<br/>`Cbt_Player_Attack_01.png` | 2D 戰鬥專用 Sprite / Sprite Sheet |
 | **3D 探索敵人** | `Art/Characters/Enemies3D/` | `Map_Enemy_SC005_Patrol.fbx`（或 `.png`） | 探索地圖上的敵人外觀，形式待定 |
 | **字型** | `Art/Fonts/` | `NotoSansTC-Regular.ttf`（保留官方檔名）<br/>`OFL.txt`<br/>`Font_Main_SDF.asset` | 原始字型保留官方檔名以利授權追溯；TMP 資產依本表命名 |
