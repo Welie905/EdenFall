@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c80de6a07e184c4db2a48569a89bab5, type: 3}
+  m_Name: Objectives_Main
+  m_EditorClassIdentifier: EdenFall.Core::EdenFall.Core.ObjectiveData
+  steps:
+  - id: GetVisa
+    text: "\u5E36\u8457\u7C3D\u8B49\u7533\u8ACB\u8868\u53BB\u516C\u6703\u627E\u8475\u59AE"
+    completeWhen:
+    - type: 1
+      key: VisaApplication
+    completeInScenes: []
+  - id: HandOverVisa
+    text: "\u62FF\u51FA\u5883\u7C3D\u8B49\u5230\u5B89\u6AA2\u51FA\u5883\u53E3"
+    completeWhen:
+    - type: 1
+      key: ExitVisa
+    completeInScenes: []
+  - id: BeatLeader
+    text: "\u6253\u6557\u6514\u8DEF\u7684\u53CD\u53DB\u5E6B\u7D44\u9577"
+    completeWhen:
+    - type: 2
+      key: RebelLeaderDefeated
+    completeInScenes: []
+  - id: GoFactory
+    text: "\u7A7F\u904E\u8352\u91CE\u524D\u5F80\u6C7D\u6C34\u5DE5\u5EE0"
+    completeWhen: []
+    completeInScenes:
+    - SC006_SodaFactory
+    - SC007_BossChamber
+  - id: BeatBoss
+    text: "\u5230\u5DE5\u5EE0\u6DF1\u8655\u6253\u5012\u6C7D\u6C34\u602A"
+    completeWhen:
+    - type: 2
+      key: SodaBossDefeated
+    completeInScenes: []
