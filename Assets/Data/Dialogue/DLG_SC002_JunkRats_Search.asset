@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4446692676d891a4a888d019674c3691, type: 3}
+  m_Name: DLG_SC002_JunkRats_Search
+  m_EditorClassIdentifier: EdenFall.Core::EdenFall.Core.DialogueData
+  lines:
+  - speaker:
+      displayName: "\u3010\u6E2C\u8A66\u3011"
+      portrait: {fileID: 0}
+    text: "\u3010\u6E2C\u8A66\u3011\u5EE2\u54C1\u5806\u88E1\u50B3\u4F86\u7AB8\u7AB8\u7AA3\u7AA3\u7684\u8072\u97F3\u3002\u8981\u7FFB\u627E\u770B\u770B\u55CE\uFF1F"
+    id: 
+    conditions: []
+    commands: []
+    choices:
+    - id: Search
+      text: "\u7FFB\u627E"
+      conditions: []
+      whenUnavailable: 0
+      commands: []
+      resultCode: StartRatBattle
+      next:
+        targetDialogue: {fileID: 0}
+        targetLabel: END
+    - id: Leave
+      text: "\u5148\u4E0D\u8981"
+      conditions: []
+      whenUnavailable: 0
+      commands: []
+      resultCode: 
+      next:
+        targetDialogue: {fileID: 0}
+        targetLabel: END
+    next:
+      targetDialogue: {fileID: 0}
+      targetLabel: 
+  commandsOnComplete: []
+  resultCode: 

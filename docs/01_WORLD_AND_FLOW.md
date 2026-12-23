@@ -145,6 +145,8 @@ flowchart TD
 | 劇情節點 | 觸發方式 | 資料變化（唯一歸屬） | 負責腳本 |
 |---|---|---|---|
 | `SC003` 繳交申請表 | 與葵妮對話 | `InventoryManager`：移除【簽證申請表】、加入【出境簽證】 | 對話實作依 `DialogueData` 指令執行 |
+| `SC002` 調查點 | 按 `F` 調查 | `StoryFlags`：看過的調查點（例：`Investigated_SC002_OldCrate`） | 對話指令寫入；`FlagGatedObject` 切換光點亮暗 |
+| `SC002` 廢品堆老鼠（選擇性） | 調查後選「翻找」 | `StoryFlags`：`JunkRatsDefeated` | `ScriptedEncounter`（`IsForced = false`，可撤退） |
 | `SC004` 交出出境簽證 | 與守衛對話 | `InventoryManager`：移除【出境簽證】；對話結果代碼觸發組長戰 | `ScriptedEncounter`（`IsForced = true`） |
 | `SC004` 組長戰勝利 | 戰鬥勝利 | `StoryFlags`：`RebelLeaderDefeated` | `EncounterCoordinator` 依 `BattleContext` 指定旗標寫入 |
 | `SC004` 出境門開啟 | 旗標成立 | — | `FlagGatedObject` |
