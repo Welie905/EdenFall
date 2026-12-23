@@ -202,6 +202,7 @@ flowchart TD
   - 投擲物即時數量顯示（`0 / 3`）
   - 靠近可互動物件時顯示 `F` 鍵提示標籤
   - `LMB` 按住／瞄準時顯示投擲拋物線與落點指示
+  - 圓形小地圖（`MinimapController`，資料 `Minimap_Main`）：主角方向、傳送門、未看過的調查點、目前目標；不顯示敵人。地形改動後執行選單「EdenFall/擷取目前場景的小地圖」
   - 任務清單（`ObjectiveHUDController`，資料 `Objectives_Main`）：只顯示目前目標，由道具、旗標與所在場景即時推導，不寫入存檔
 
 ---

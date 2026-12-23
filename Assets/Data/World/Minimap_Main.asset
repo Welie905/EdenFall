@@ -1,0 +1,158 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a128d98673403d4b939a1c6bfc26d25, type: 3}
+  m_Name: Minimap_Main
+  m_EditorClassIdentifier: EdenFall.Core::EdenFall.Core.MinimapData
+  scenes:
+  - sceneName: SC001_Home
+    image: {fileID: 2800000, guid: f614cdd90742b734eabe8fc596ff256f, type: 3}
+    center: {x: 0, y: 0}
+    size: 40
+    icons:
+    - objectName: Portal_A
+      kind: 0
+      position: {x: 0, y: 12}
+      objectiveIds:
+      - GetVisa
+      - HandOverVisa
+      - BeatLeader
+      - GoFactory
+      visibleWhen: []
+  - sceneName: SC002_AntiqueYard
+    image: {fileID: 2800000, guid: d1bbc7c8dab95424da7e638e020812de, type: 3}
+    center: {x: 0, y: 0}
+    size: 40
+    icons:
+    - objectName: Portal_B
+      kind: 0
+      position: {x: -12, y: 0}
+      objectiveIds:
+      - GetVisa
+      visibleWhen: []
+    - objectName: Portal_C
+      kind: 0
+      position: {x: 12, y: 0}
+      objectiveIds:
+      - HandOverVisa
+      - BeatLeader
+      - GoFactory
+      visibleWhen: []
+    - objectName: Investigate_JunkRats
+      kind: 1
+      position: {x: 5.8, y: -8}
+      objectiveIds: []
+      visibleWhen:
+      - type: 3
+        key: JunkRatsDefeated
+    - objectName: Investigate_OldCrate
+      kind: 1
+      position: {x: -5, y: 3}
+      objectiveIds: []
+      visibleWhen:
+      - type: 3
+        key: Investigated_SC002_OldCrate
+    - objectName: Portal_A
+      kind: 0
+      position: {x: 0, y: -12}
+      objectiveIds: []
+      visibleWhen: []
+  - sceneName: SC003_Guild
+    image: {fileID: 2800000, guid: 09de248b13b28bc488002c50c73956ec, type: 3}
+    center: {x: 0, y: 0}
+    size: 40
+    icons:
+    - objectName: NPC_Kuini
+      kind: 2
+      position: {x: 0, y: 6}
+      objectiveIds:
+      - GetVisa
+      visibleWhen: []
+    - objectName: Portal_Return
+      kind: 0
+      position: {x: 0, y: -12}
+      objectiveIds:
+      - HandOverVisa
+      - BeatLeader
+      - GoFactory
+      visibleWhen: []
+  - sceneName: SC004_Checkpoint
+    image: {fileID: 2800000, guid: 37c24229373a02944949914a90a22309, type: 3}
+    center: {x: 0, y: 0}
+    size: 40
+    icons:
+    - objectName: Portal_Return
+      kind: 0
+      position: {x: 0, y: -12}
+      objectiveIds:
+      - GetVisa
+      visibleWhen: []
+    - objectName: NPC_Guard
+      kind: 2
+      position: {x: 0, y: 4}
+      objectiveIds:
+      - HandOverVisa
+      - BeatLeader
+      visibleWhen: []
+    - objectName: Portal_D
+      kind: 0
+      position: {x: 0, y: 14}
+      objectiveIds:
+      - GoFactory
+      visibleWhen: []
+  - sceneName: SC005_Wasteland
+    image: {fileID: 2800000, guid: ab4d0e98f0169664d95edc763c406a8c, type: 3}
+    center: {x: 0, y: 0}
+    size: 40
+    icons:
+    - objectName: Portal_E
+      kind: 0
+      position: {x: 0, y: 18}
+      objectiveIds:
+      - GoFactory
+      visibleWhen: []
+    - objectName: Portal_D
+      kind: 0
+      position: {x: 0, y: -18}
+      objectiveIds: []
+      visibleWhen: []
+  - sceneName: SC006_SodaFactory
+    image: {fileID: 2800000, guid: cdce3f594ad6e474eb4a17ed77ccbcd9, type: 3}
+    center: {x: 0, y: 0}
+    size: 40
+    icons:
+    - objectName: Portal_F
+      kind: 0
+      position: {x: 0, y: 0}
+      objectiveIds:
+      - BeatBoss
+      visibleWhen: []
+    - objectName: Portal_E
+      kind: 0
+      position: {x: 0, y: -18}
+      objectiveIds: []
+      visibleWhen: []
+  - sceneName: SC007_BossChamber
+    image: {fileID: 2800000, guid: ccc3117cb95c7e041bb18699ba9c74fa, type: 3}
+    center: {x: 0, y: 0}
+    size: 40
+    icons:
+    - objectName: NPC_SodaBoss
+      kind: 2
+      position: {x: 0, y: -2}
+      objectiveIds:
+      - BeatBoss
+      visibleWhen: []
+    - objectName: Portal_F_Return
+      kind: 0
+      position: {x: 0, y: -13}
+      objectiveIds: []
+      visibleWhen: []

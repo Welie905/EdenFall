@@ -3,6 +3,8 @@
     "rootNamespace": "EdenFall.EditorTools",
     "references": [
         "EdenFall.Core",
+        "EdenFall.Exploration",
+        "Unity.RenderPipelines.Universal.Runtime",
         "Unity.TextMeshPro"
     ],
     "includePlatforms": [
