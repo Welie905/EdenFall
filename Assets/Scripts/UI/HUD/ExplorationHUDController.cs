@@ -82,9 +82,10 @@ namespace EdenFall.UI
         private void ApplyVisibility(GameState state)
         {
             bool exploring = state == GameState.Exploration;
+            bool dialogue = state == GameState.Dialogue;
             bool combat = state == GameState.Combat && showDuringCombat;
             // 只控制顯示，不吃滑鼠事件。
-            _group.alpha = exploring || combat ? 1f : 0f;
+            _group.alpha = exploring || dialogue || combat ? 1f : 0f;
             _group.interactable = false;
             _group.blocksRaycasts = false;
             if (throwableText != null) throwableText.gameObject.SetActive(!combat);

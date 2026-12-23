@@ -197,7 +197,7 @@ flowchart TD
 - **探索中可飲用補品**：可以，使用 `Q`（規則見 §4 Exploration Action Map）；探索中為立即回復，無飲用動作。戰鬥中的飲用規則以 [02](./02_COMBAT_AND_BALANCE.md) §1 為準。
 - **補給點效果**：`SC004`、`SC006` 門前補給點按 `F` 後**同時補滿 HP、補品（至上限）與投擲物（至 `3`）**，可重複使用。
 - 以上所有補充點的數值（補滿上限）讀自 `PlayerStats` / `InventoryManager` 的上限設定，不在補充點上寫死。
-- **ExplorationHUDController 必備元素**：
+- **ExplorationHUDController 必備元素**（探索與對話中都顯示；對話中只收起 `F` 鍵提示，戰鬥中改用戰鬥介面）：
   - 玩家當前 HP 條與剩餘補品數量（含 `Q` 鍵提示）
   - 投擲物即時數量顯示（`0 / 3`）
   - 靠近可互動物件時顯示 `F` 鍵提示標籤
