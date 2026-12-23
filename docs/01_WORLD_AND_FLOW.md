@@ -145,6 +145,8 @@ flowchart TD
 | 劇情節點 | 觸發方式 | 資料變化（唯一歸屬） | 負責腳本 |
 |---|---|---|---|
 | `SC003` 繳交申請表 | 與葵妮對話 | `InventoryManager`：移除【簽證申請表】、加入【出境簽證】 | 對話實作依 `DialogueData` 指令執行 |
+| `SC002` 調查點 | 按 `F` 調查 | `StoryFlags`：看過的調查點（例：`Investigated_SC002_OldCrate`） | 對話指令寫入；`FlagGatedObject` 切換光點亮暗 |
+| `SC002` 廢品堆老鼠（選擇性） | 調查後選「翻找」 | `StoryFlags`：`JunkRatsDefeated` | `ScriptedEncounter`（`IsForced = false`，可撤退） |
 | `SC004` 交出出境簽證 | 與守衛對話 | `InventoryManager`：移除【出境簽證】；對話結果代碼觸發組長戰 | `ScriptedEncounter`（`IsForced = true`） |
 | `SC004` 組長戰勝利 | 戰鬥勝利 | `StoryFlags`：`RebelLeaderDefeated` | `EncounterCoordinator` 依 `BattleContext` 指定旗標寫入 |
 | `SC004` 出境門開啟 | 旗標成立 | — | `FlagGatedObject` |
@@ -195,11 +197,13 @@ flowchart TD
 - **探索中可飲用補品**：可以，使用 `Q`（規則見 §4 Exploration Action Map）；探索中為立即回復，無飲用動作。戰鬥中的飲用規則以 [02](./02_COMBAT_AND_BALANCE.md) §1 為準。
 - **補給點效果**：`SC004`、`SC006` 門前補給點按 `F` 後**同時補滿 HP、補品（至上限）與投擲物（至 `3`）**，可重複使用。
 - 以上所有補充點的數值（補滿上限）讀自 `PlayerStats` / `InventoryManager` 的上限設定，不在補充點上寫死。
-- **ExplorationHUDController 必備元素**：
+- **ExplorationHUDController 必備元素**（探索與對話中都顯示；對話中只收起 `F` 鍵提示，戰鬥中改用戰鬥介面）：
   - 玩家當前 HP 條與剩餘補品數量（含 `Q` 鍵提示）
   - 投擲物即時數量顯示（`0 / 3`）
   - 靠近可互動物件時顯示 `F` 鍵提示標籤
   - `LMB` 按住／瞄準時顯示投擲拋物線與落點指示
+  - 圓形小地圖（`MinimapController`，資料 `Minimap_Main`）：主角方向、傳送門、未看過的調查點、目前目標；不顯示敵人。地形改動後執行選單「EdenFall/擷取目前場景的小地圖」
+  - 任務清單（`ObjectiveHUDController`，資料 `Objectives_Main`）：只顯示目前目標，由道具、旗標與所在場景即時推導，不寫入存檔
 
 ---
 

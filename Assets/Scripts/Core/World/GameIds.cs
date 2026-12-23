@@ -20,5 +20,9 @@ namespace EdenFall.Core
         public const string RebelLeaderDefeated = "RebelLeaderDefeated";
         /// <summary>SC007 汽水怪 Boss 已擊敗（僅記憶體，通關不寫存檔）。</summary>
         public const string SodaBossDefeated = "SodaBossDefeated";
+        /// <summary>SC002 廢品堆的老鼠已擊敗。</summary>
+        public const string JunkRatsDefeated = "JunkRatsDefeated";
+        /// <summary>SC002 舊木箱調查點已看過。</summary>
+        public const string InvestigatedOldCrate = "Investigated_SC002_OldCrate";
     }
 }
