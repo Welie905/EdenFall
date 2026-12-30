@@ -1302,6 +1302,13 @@ MonoBehaviour:
   deathCue: {fileID: 11400000, guid: 337d6f10b1e671446aa14d8f5e2a0405, type: 2}
   bossDeathCue: {fileID: 11400000, guid: 86972c946cf9cb343968e2d0f27bd334, type: 2}
   bossRoarCue: {fileID: 11400000, guid: cf62ae6265223d045a458fabd24121a7, type: 2}
+  hardComboTelegraphCue: {fileID: 11400000, guid: fef15ebd07a76ab4c8cfd9bfa96719a2, type: 2}
+  hardRangedBurstCue: {fileID: 11400000, guid: a5578d13421ef4a49a2b1d71c55047e1, type: 2}
+  hardShieldBashCue: {fileID: 11400000, guid: 27761cbe1e72195458a886a235111244, type: 2}
+  hardDoubleDashCue: {fileID: 11400000, guid: 1cba5cdbd822a34489c454321fc72728, type: 2}
+  hardBossComboRedCue: {fileID: 11400000, guid: bc64233756abb354ca9525ef3eb7ac2f, type: 2}
+  hardBossOverpressureCue: {fileID: 11400000, guid: 262d1eb85c2ea8c47b9481e00bbd9708, type: 2}
+  hardWetExtendedCue: {fileID: 11400000, guid: 78117db2c7cd3ac46a3db3cb2d44180f, type: 2}
 --- !u!114 &479093254705661480
 MonoBehaviour:
   m_ObjectHideFlags: 0

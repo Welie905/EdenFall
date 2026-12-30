@@ -166,7 +166,7 @@ namespace EdenFall.Combat
 
             if (_cooldownLeft <= 0f && distance <= preferredMaxRange)
             {
-                // 優先申請主攻擊權；困難模式若別人持主權，可申請錯開 ≥ 0.45s 的遠程掩護槽
+                // 優先申請主攻擊權；困難模式若別人持主權，可申請錯開至少 0.45s 的遠程掩護槽
                 if (RequestAttackToken())
                 {
                     _usingAssistToken = false;
