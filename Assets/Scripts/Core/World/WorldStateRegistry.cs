@@ -41,6 +41,15 @@ namespace EdenFall.Core
             if (_registered.Add(persistentId)) Changed?.Invoke();
         }
 
+        /// <summary>移除已登記的 PersistentId（例：困難模式戰敗還原本次用過的補給點）；不存在時不觸發事件。</summary>
+        public bool Unregister(string persistentId)
+        {
+            if (string.IsNullOrEmpty(persistentId)) return false;
+            if (!_registered.Remove(persistentId)) return false;
+            Changed?.Invoke();
+            return true;
+        }
+
         /// <inheritdoc />
         public void ResetSession()
         {

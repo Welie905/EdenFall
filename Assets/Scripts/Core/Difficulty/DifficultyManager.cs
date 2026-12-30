@@ -15,6 +15,7 @@ namespace EdenFall.Core
 
         private GameDifficulty _current = GameDifficulty.Normal;
         private GameDifficulty? _pendingNewGameDifficulty;
+        private RefillLimitTracker _refillLimits;
 
         /// <summary>難度變更時觸發（含開新局、讀檔與暫停選單即時切換）。</summary>
         public event Action<GameDifficulty> DifficultyChanged;
@@ -28,6 +29,9 @@ namespace EdenFall.Core
         /// <summary>目前難度對應的敵人基礎攻擊倍率。</summary>
         public float EnemyAttackMultiplier => DifficultyRules.EnemyAttackMultiplier(_current);
 
+        /// <summary>困難模式補給點次數追蹤器（與 WorldStateRegistry 整合，戰敗還原、勝利鎖定）。</summary>
+        public RefillLimitTracker RefillLimits => _refillLimits ??= CreateTracker();
+
         /// <summary>安全查詢目前難度；Bootstrap 尚未註冊（如單獨 EditMode 測試）時回傳一般模式。</summary>
         public static GameDifficulty CurrentOrDefault =>
             CoreServices.TryGet(out DifficultyManager manager) ? manager.Current : GameDifficulty.Normal;
@@ -38,12 +42,57 @@ namespace EdenFall.Core
         private void Awake()
         {
             _current = defaultDifficulty;
+            _refillLimits = CreateTracker();
             CoreServices.Register(this);
+        }
+
+        private void OnEnable()
+        {
+            BattleEvents.BattleEnded += HandleBattleEnded;
+            BattleEvents.BattleAborted += HandleBattleAborted;
+        }
+
+        private void OnDisable()
+        {
+            BattleEvents.BattleEnded -= HandleBattleEnded;
+            BattleEvents.BattleAborted -= HandleBattleAborted;
         }
 
         private void OnDestroy()
         {
             CoreServices.Unregister(this);
+        }
+
+        private static RefillLimitTracker CreateTracker()
+        {
+            return new RefillLimitTracker(
+                key => CoreServices.TryGet(out WorldStateRegistry registry) && registry.IsRegistered(key),
+                key =>
+                {
+                    if (CoreServices.TryGet(out WorldStateRegistry registry)) registry.Register(key);
+                },
+                key => CoreServices.TryGet(out WorldStateRegistry registry) && registry.Unregister(key));
+        }
+
+        private void HandleBattleEnded(BattleOutcome outcome, BattleContext context)
+        {
+            if (_refillLimits == null) return;
+            if (outcome == BattleOutcome.Defeat)
+            {
+                int restored = _refillLimits.RestorePendingOnDefeat();
+#if UNITY_EDITOR || DEBUG
+                if (restored > 0) Debug.Log($"[DifficultyManager] 戰敗重生：已還原 {restored} 個困難模式補給點次數。");
+#endif
+            }
+            else if (outcome == BattleOutcome.Victory)
+            {
+                _refillLimits.CommitPendingOnVictory();
+            }
+        }
+
+        private void HandleBattleAborted(BattleContext context)
+        {
+            _refillLimits?.ClearPending();
         }
 
         /// <summary>
@@ -79,6 +128,7 @@ namespace EdenFall.Core
         {
             GameDifficulty target = _pendingNewGameDifficulty ?? defaultDifficulty;
             _pendingNewGameDifficulty = null;
+            _refillLimits?.ClearPending();
             bool changed = _current != target;
             _current = target;
             if (changed) DifficultyChanged?.Invoke(_current);
@@ -88,6 +138,7 @@ namespace EdenFall.Core
         public void ApplySaveData(SaveData data)
         {
             _pendingNewGameDifficulty = null;
+            _refillLimits?.ClearPending();
             GameDifficulty loaded = data != null ? DifficultyRules.Normalize(data.difficulty) : defaultDifficulty;
             bool changed = _current != loaded;
             _current = loaded;
