@@ -74,5 +74,14 @@ namespace EdenFall.Tests.EditMode
             Assert.IsTrue(_tracker.IsDepleted("SC004:LeaderRefill", GameDifficulty.Hard));
             Assert.IsTrue(_tracker.CanUse("SC007:BossRefill", GameDifficulty.Hard));
         }
+
+        [Test]
+        public void WouldRefill_OnlyWhenARefillableStatIsNotFull()
+        {
+            Assert.IsFalse(RefillLimitTracker.WouldRefill(true, true, true, true, true, true), "全滿不該消耗");
+            Assert.IsTrue(RefillLimitTracker.WouldRefill(true, false, true, true, true, true), "缺血可補");
+            Assert.IsTrue(RefillLimitTracker.WouldRefill(true, true, true, true, true, false), "缺投擲物可補");
+            Assert.IsFalse(RefillLimitTracker.WouldRefill(false, false, false, false, true, true), "這個點不補血，缺血也不算");
+        }
     }
 }

@@ -84,6 +84,7 @@ namespace EdenFall.Combat
         {
             if (_cooldownLeft > 0f) _cooldownLeft -= dt;
             if (_feintCooldownLeft > 0f) _feintCooldownLeft -= dt;
+            Self.SetPassThrough(false); // 只有包夾走位那一幀會重新要求
             if (!Self.CanAct || Target == null) return;
 
             _phaseTime += dt;
@@ -211,6 +212,7 @@ namespace EdenFall.Combat
             // 沒輪到：一般模式在原側保持距離；困難模式若有隊友在同側則繞往玩家另一側包夾。
             float selfOffset = transform.position.x - Target.position.x;
             bool sameSideAlly = IsHardMode && HasAliveAllyOnSameSide(selfOffset);
+            Self.SetPassThrough(sameSideAlly); // 本體會互相擋住，不穿身就只會一直推玩家
             float desiredSide = HardMeleeRules.ComputeDesiredWaitSide(IsHardMode, selfOffset, sameSideAlly);
             float targetX = Target.position.x + desiredSide * waitRange;
             float deltaToSlot = targetX - transform.position.x;

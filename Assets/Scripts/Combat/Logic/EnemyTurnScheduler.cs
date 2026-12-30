@@ -128,6 +128,8 @@ namespace EdenFall.Combat
             if (!_attackStarted || _timeSincePrimaryAttackStart + 1e-4f < AssistMinOffsetSeconds) return false;
             if (_assistCooldownLeft > 0f) return false;
 
+            // 掩護者若還排在主攻隊伍，會在掩護途中被發到主攻擊權卻無法出招，讓全隊空等。
+            _queue.Remove(taker);
             AssistHolder = taker;
             _assistHoldTime = 0f;
             return true;

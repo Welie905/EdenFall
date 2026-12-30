@@ -66,6 +66,28 @@ namespace EdenFall.Tests.EditMode
             Assert.IsTrue(s.RequestAssistToken(ranged));
         }
 
+        [Test]
+        public void Scheduler_AssistHolder_LeavesPrimaryQueue_SoOthersAreNotBlocked()
+        {
+            var s = new EnemyTurnScheduler(2.5f, 4f, 0.4f);
+            s.SetHardMode(true);
+            var melee = new FakeTaker();
+            var ranged = new FakeTaker();
+            s.Register(melee);
+            s.Register(ranged);
+            Assert.IsTrue(s.RequestToken(melee));
+            s.NotifyAttackStarted(melee);
+            Assert.IsFalse(s.RequestToken(ranged), "先排進主攻隊伍");
+            s.Tick(0.5f);
+            Assert.IsTrue(s.RequestAssistToken(ranged));
+
+            s.ReleaseToken(melee);
+            s.Tick(0.2f);
+            s.Tick(0.01f);
+            Assert.IsNull(s.Holder, "掩護中的遠程不應再被發到主攻擊權");
+            Assert.IsTrue(s.RequestToken(melee), "近戰可以立刻接著出手");
+        }
+
         // ---- 近戰困難純邏輯 ----
 
         [Test]

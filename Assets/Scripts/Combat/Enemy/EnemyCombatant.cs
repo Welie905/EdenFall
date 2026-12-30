@@ -33,7 +33,15 @@ namespace EdenFall.Combat
         [SerializeField, Tooltip("淋濕時的攻擊前搖動畫速率（docs/02 §5.1：0.75；前搖時間 = 原時間 ÷ 速率）。")]
         private float wetStartupRate = 0.75f;
 
+        [SerializeField, Tooltip("穿身期間不碰撞的圖層（困難模式包夾時穿過玩家與隊友；預設 Player2D＋Enemy2D）。")]
+        private LayerMask passThroughLayers = (1 << 11) | (1 << 12);
+
+        private static readonly Collider2D[] s_overlaps = new Collider2D[8];
+
         private Rigidbody2D _rb;
+        private Collider2D _body;
+        private bool _passThroughWanted;
+        private bool _passingThrough;
         private Collider2D[] _colliders;
         private float _stunLeft;
         private float _hitstunLeft;
@@ -104,6 +112,7 @@ namespace EdenFall.Combat
         {
             _rb = GetComponent<Rigidbody2D>();
             _rb.freezeRotation = true;
+            _body = GetComponent<Collider2D>();
             _colliders = GetComponentsInChildren<Collider2D>();
             HudId = ++s_nextHudId;
             if (data != null) Hp = data.MaxHp;
@@ -194,6 +203,30 @@ namespace EdenFall.Combat
             _rb.linearVelocity = new Vector2(speed * Wet.MoveSpeedMultiplier, _rb.linearVelocity.y);
         }
 
+        /// <summary>要求（或取消）穿身；取消後仍與他人重疊時，會等分開才恢復碰撞，避免被物理彈飛。</summary>
+        public void SetPassThrough(bool wanted) => _passThroughWanted = wanted;
+
+        private void UpdatePassThrough()
+        {
+            if (_body == null || _passThroughWanted == _passingThrough) return;
+            if (!_passThroughWanted && IsOverlappingOthers()) return;
+            _passingThrough = _passThroughWanted;
+            if (_passingThrough) _body.excludeLayers |= passThroughLayers;
+            else _body.excludeLayers &= ~passThroughLayers;
+        }
+
+        private bool IsOverlappingOthers()
+        {
+            var filter = new ContactFilter2D { useTriggers = false, useLayerMask = true, layerMask = passThroughLayers };
+            Bounds b = _body.bounds;
+            int count = Physics2D.OverlapBox(b.center, b.size * 0.95f, 0f, filter, s_overlaps);
+            for (int i = 0; i < count; i++)
+            {
+                if (s_overlaps[i].attachedRigidbody != _rb) return true;
+            }
+            return false;
+        }
+
         /// <summary>是否可行動（存活且非暈眩／硬直）。</summary>
         public bool CanAct => IsAlive && !IsStunned && !IsInHitstun;
 
@@ -214,6 +247,7 @@ namespace EdenFall.Combat
 
         private void FixedUpdate()
         {
+            UpdatePassThrough();
             if (_knockbackLeft > 0f)
             {
                 _knockbackLeft -= Time.fixedDeltaTime;

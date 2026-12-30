@@ -291,6 +291,14 @@ namespace EdenFall.EditorTools
                 ExplorationController player = UnityEngine.Object.FindAnyObjectByType<ExplorationController>();
                 Check("SC004 找到 RefillPoint", refill != null);
 
+                // 全滿時互動不該用掉唯一一次機會
+                InventoryManager inventory = CoreServices.Get<InventoryManager>();
+                stats.RestoreFull();
+                inventory.RefillPotions();
+                inventory.RefillThrowables();
+                refill.Interact(player);
+                Check("全滿時使用補給點不消耗次數", !refill.IsDepleted);
+
                 // 先扣 30 HP，第 1 次使用補給點應補滿並轉為已耗盡
                 stats.TakeDamage(30);
                 int hpBeforeFirst = stats.Hp;
@@ -358,6 +366,27 @@ namespace EdenFall.EditorTools
 
                 // 讓群戰真實跑 1.6 秒驗證 AI、包夾與雙軌調度無任何例外
                 yield return new WaitForSeconds(1.6f);
+
+                // 玩家站定不動，近戰怪應能真的穿過玩家形成左右包夾（最多等 12 秒）
+                PlayerStats stats = CoreServices.Get<PlayerStats>();
+                Transform playerRoot = UnityEngine.Object.FindAnyObjectByType<CombatStateMachine>().transform;
+                stats.DebugInvincible = true;
+                float startX = playerRoot.position.x;
+                bool flanked = false;
+                for (float waited = 0f; waited < 12f && !flanked; waited += Time.deltaTime)
+                {
+                    bool left = false, right = false;
+                    foreach (BaseEnemyAI melee in melees)
+                    {
+                        if (melee == null) continue;
+                        if (melee.transform.position.x < playerRoot.position.x - 1f) left = true;
+                        if (melee.transform.position.x > playerRoot.position.x + 1f) right = true;
+                    }
+                    flanked = left && right;
+                    yield return null;
+                }
+                stats.DebugInvincible = false;
+                Check("兩隻近戰怪能形成左右包夾", flanked, $"玩家位移 {playerRoot.position.x - startX:F2}m");
                 BattleEvents.RaiseRetreatRequested();
                 yield return WaitUntilState(GameState.Exploration, 12f);
                 Check("群戰安全撤退回探索", CoreServices.Get<GameStateManager>().CurrentState == GameState.Exploration);

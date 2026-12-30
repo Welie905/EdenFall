@@ -7,7 +7,7 @@ namespace EdenFall.Combat
     /// 遠程小怪 AI（一般模式 3 狀態；困難模式 6 狀態）：
     /// - 一般模式：保持偏好距離帶，輪到攻擊權時單發水平投射物，玩家貼近時邊退邊射。
     /// - 困難模式：新增兩連發節奏彈（<c>BurstGap / BurstFire</c>，間隔 0.28s 供高手連彈反）、
-    ///   貼臉緊急後跳＋牽制彈（<c>BackstepHop</c>）、防空微仰角彈道，以及群戰雙軌掩護槽（<see cref="EnemyBrainBase.RequestAssistToken"/>）。
+    ///   貼臉緊急後跳（<c>BackstepHop</c>；取得攻擊權或掩護槽時才附帶牽制彈）、防空微仰角彈道，以及群戰雙軌掩護槽（<see cref="EnemyBrainBase.RequestAssistToken"/>）。
     /// 純邏輯在 <see cref="HardRangedRules"/>。
     /// </summary>
     [DisallowMultipleComponent]
@@ -73,6 +73,7 @@ namespace EdenFall.Combat
         private int _totalShotsFired;
         private int _shotsRemainingInTurn;
         private bool _usingAssistToken;
+        private bool _hopWithShot;
         private int _backstepDirection = -1;
 
         /// <inheritdoc />
@@ -141,9 +142,15 @@ namespace EdenFall.Combat
                     {
                         Self.Move(0f);
                         FaceTarget();
-                        Fire(allowAngled: false);
-                        _backstepCooldownLeft = hardBackstepCooldown;
-                        EnterPhase(Phase.Idle);
+                        if (_hopWithShot)
+                        {
+                            Fire(allowAngled: false);
+                            EnterPhase(Phase.Recovery);
+                        }
+                        else
+                        {
+                            EnterPhase(Phase.Idle);
+                        }
                     }
                     break;
             }
@@ -155,42 +162,43 @@ namespace EdenFall.Combat
             float dx = DeltaXToTarget;
             float distance = Mathf.Abs(dx);
 
-            // 困難模式：玩家貼臉時快速後跳拉開距離並丟一發牽制彈（冷卻控管不無限風箏）
+            // 困難模式：玩家貼臉時快速後跳拉開距離；牽制彈與一般射擊同樣要排隊，沒輪到就只後跳。
             if (HardRangedRules.ShouldBackstepHop(IsHardMode, distance, hardBackstepTriggerRange, _backstepCooldownLeft <= 0f))
             {
                 _backstepDirection = dx >= 0f ? -1 : 1;
-                BattleEvents.RaiseEnemyCue(EnemyCueEvent.HardRangedBurst);
+                _backstepCooldownLeft = hardBackstepCooldown;
+                _hopWithShot = _cooldownLeft <= 0f && TryTakeShotTurn();
+                if (_hopWithShot) BattleEvents.RaiseEnemyCue(EnemyCueEvent.HardRangedBurst);
                 EnterPhase(Phase.BackstepHop);
                 return;
             }
 
-            if (_cooldownLeft <= 0f && distance <= preferredMaxRange)
+            if (_cooldownLeft <= 0f && distance <= preferredMaxRange && TryTakeShotTurn())
             {
-                // 優先申請主攻擊權；困難模式若別人持主權，可申請錯開至少 0.45s 的遠程掩護槽
-                if (RequestAttackToken())
-                {
-                    _usingAssistToken = false;
-                    _shotsRemainingInTurn = HardRangedRules.ShotCountForTurn(IsHardMode, _shotTurnCount);
-                    if (_shotsRemainingInTurn > 1) BattleEvents.RaiseEnemyCue(EnemyCueEvent.HardRangedBurst);
-                    NotifyAttackStarted();
-                    EnterPhase(Phase.Startup);
-                    BackOffWhileFiring();
-                    return;
-                }
-                if (IsHardMode && RequestAssistToken())
-                {
-                    _usingAssistToken = true;
-                    _shotsRemainingInTurn = 1; // 掩護槽固定單發，確保群戰公平可彈反
-                    BattleEvents.RaiseEnemyCue(EnemyCueEvent.HardRangedBurst);
-                    EnterPhase(Phase.Startup);
-                    BackOffWhileFiring();
-                    return;
-                }
+                // 掩護槽固定單發，確保群戰公平可彈反
+                _shotsRemainingInTurn = _usingAssistToken ? 1 : HardRangedRules.ShotCountForTurn(IsHardMode, _shotTurnCount);
+                if (_usingAssistToken || _shotsRemainingInTurn > 1) BattleEvents.RaiseEnemyCue(EnemyCueEvent.HardRangedBurst);
+                EnterPhase(Phase.Startup);
+                BackOffWhileFiring();
+                return;
             }
 
             if (distance < preferredMinRange) Self.Move(-Mathf.Sign(dx) * moveSpeed);
             else if (distance > preferredMaxRange) Self.Move(Mathf.Sign(dx) * moveSpeed);
             else Self.Move(0f);
+        }
+
+        // 優先申請主攻擊權；困難模式若別人持主權，可申請錯開至少 0.45s 的遠程掩護槽。
+        private bool TryTakeShotTurn()
+        {
+            if (RequestAttackToken())
+            {
+                _usingAssistToken = false;
+                NotifyAttackStarted();
+                return true;
+            }
+            _usingAssistToken = IsHardMode && RequestAssistToken();
+            return _usingAssistToken;
         }
 
         // 出招中仍維持面向玩家；玩家貼近時以較慢速度後退（後退射擊），否則站定。
@@ -239,12 +247,13 @@ namespace EdenFall.Combat
         /// <inheritdoc />
         protected override void OnInterrupted()
         {
-            if (_phase == Phase.Startup || _phase == Phase.BurstGap || _phase == Phase.BurstFire)
+            if (_phase == Phase.Startup || _phase == Phase.BurstGap || _phase == Phase.BurstFire || (_phase == Phase.BackstepHop && _hopWithShot))
             {
                 _cooldownLeft = Mathf.Max(_cooldownLeft, fireCooldown * 0.5f);
             }
             _shotsRemainingInTurn = 0;
             _usingAssistToken = false;
+            _hopWithShot = false;
             EnterPhase(Phase.Idle);
         }
 
