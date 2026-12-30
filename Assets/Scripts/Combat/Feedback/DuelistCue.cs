@@ -63,8 +63,12 @@ namespace EdenFall.Combat
             _barFill.localScale = new Vector3(Mathf.Clamp01(normalized), 1f, 1f);
         }
 
-        /// <summary>前搖：後仰蓄勢。</summary>
-        public void Windup() => Pose(14f, 0.94f, 9f);
+        /// <summary>前搖：後仰蓄勢；地面震波則整個人蹲扁，提示要跳。</summary>
+        public void Windup(bool ground = false)
+        {
+            if (ground) Pose(0f, 0.68f, 9f);
+            else Pose(14f, 0.94f, 9f);
+        }
 
         /// <summary>判定前一刻的白色閃光。</summary>
         public void Flash() => _flashLeft = FlashDuration;

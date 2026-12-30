@@ -68,7 +68,7 @@ namespace EdenFall.EditorTools
             catch { /* ignore */ }
 
             if (string.IsNullOrEmpty(dir)) dir = Path.GetFullPath("Library/LiveVerify");
-            // 內容可加「|duel」：只跑組長對打量測；「|duel:Dodger,Masher」只跑指定的打法。
+            // 內容可加「|duel」：只跑組長對打量測；「|duel:Dodger,Masher」只跑指定的打法；「|duel:Boss,Dodger」改打汽水怪 Boss；再加「Normal」改用一般模式。
             int duel = dir.IndexOf("|duel", StringComparison.Ordinal);
             if (duel >= 0) SessionState.SetString(DuelBotsKey, dir.Substring(duel + 5).TrimStart(':'));
             StartVerification(duel >= 0 ? dir.Substring(0, duel) : dir, duel >= 0);
@@ -490,31 +490,35 @@ namespace EdenFall.EditorTools
 
             // ------------------------------------------------------------------ 組長對打量測
 
-            private enum DuelBot { Masher, Passive, Turtle, Healer, Parrier, Enraged, Dodger }
+            private enum DuelBot { Masher, Passive, Turtle, Healer, Parrier, Enraged, Dodger, Jumper }
 
             private IEnumerator DuelProbes()
             {
                 string only = SessionState.GetString(DuelBotsKey, string.Empty);
                 SessionState.EraseString(DuelBotsKey);
+                bool boss = Array.IndexOf(only.Split(','), "Boss") >= 0;
+                bool normal = Array.IndexOf(only.Split(','), "Normal") >= 0;
+                CoreServices.Get<DifficultyManager>().SetDifficulty(normal ? GameDifficulty.Normal : GameDifficulty.Hard);
+                if (only == "Boss") only = string.Empty;
                 foreach (DuelBot bot in (DuelBot[])Enum.GetValues(typeof(DuelBot)))
                 {
                     if (only.Length > 0 && Array.IndexOf(only.Split(','), bot.ToString()) < 0) continue;
-                    yield return DuelProbe(bot, bot == DuelBot.Masher || bot == DuelBot.Dodger ? 20f : 12f);
+                    yield return DuelProbe(bot, bot == DuelBot.Masher || bot == DuelBot.Dodger ? 20f : 12f, boss);
                 }
             }
 
             // 玩家無敵（只計次、不扣血），以固定打法打一段時間，記錄組長的表現。
-            private IEnumerator DuelProbe(DuelBot bot, float seconds)
+            private IEnumerator DuelProbe(DuelBot bot, float seconds, bool boss)
             {
                 PlayerStats stats = CoreServices.Get<PlayerStats>();
                 stats.RestoreFull();
                 var ctx = new BattleContext
                 {
-                    BattleSceneName = "Battle_Edge",
+                    BattleSceneName = boss ? "Battle_Boss" : "Battle_Edge",
                     EncounterType = EncounterType.Normal,
                     IsForced = false,
                     Snapshot = PreBattleSnapshot.CapturePlayer(),
-                }.WithProfile(AssetDatabase.LoadAssetAtPath<BattleEncounterProfile>("Assets/Data/Encounters/Encounter_RebelLeader.asset"));
+                }.WithProfile(AssetDatabase.LoadAssetAtPath<BattleEncounterProfile>($"Assets/Data/Encounters/{(boss ? "Encounter_SodaBoss" : "Encounter_RebelLeader")}.asset"));
                 BattleEvents.RaiseBattleRequested(ctx);
                 yield return WaitUntilState(GameState.Combat, 12f);
 
@@ -527,7 +531,7 @@ namespace EdenFall.EditorTools
                 Action<HitOutcome, AttackInfo> count = (outcome, info) =>
                 {
                     float damage = Mathf.Max(1, info.Attack - stats.Defense) * (outcome == HitOutcome.Hit ? 1f : outcome == HitOutcome.Blocked ? 0.5f : 0f);
-                    if (taken < stats.MaxHp && taken + damage >= stats.MaxHp) death = $"玩家不喝藥會死在 {clock:F1}s（組長剩 {leader.Hp}）";
+                    if (taken < stats.MaxHp && taken + damage >= stats.MaxHp) death = $"玩家不喝藥會死在 {clock:F1}s（敵人剩 {leader.Hp}）";
                     taken += damage;
                     if (outcome == HitOutcome.Hit) hit++;
                     else if (outcome == HitOutcome.Blocked) blocked++;
@@ -539,7 +543,7 @@ namespace EdenFall.EditorTools
                 stats.DebugInvincible = true;
 
                 // 組長困難大腦的事件：統計招式變化，並各拍一張關鍵畫面。
-                EliteEnemyAI brain = leader.GetComponent<EliteEnemyAI>();
+                DuelistBrain brain = leader.GetComponent<DuelistBrain>();
                 var moves = new SortedDictionary<string, int>();
                 int evades = 0, breaks = 0;
                 float parryIn = -1f, dodgeIn = -1f;
@@ -548,30 +552,40 @@ namespace EdenFall.EditorTools
                 {
                     if (shots.Add(tag)) ScreenCapture.CaptureScreenshot(Path.Combine(_dir, $"duel_{bot}_{tag}.png"));
                 }
-                brain.DuelMoveStarted += id =>
+                if (brain != null) brain.DuelMoveStarted += move =>
                 {
-                    moves[id.ToString()] = moves.TryGetValue(id.ToString(), out int n) ? n + 1 : 1;
-                    if (id >= EliteDuelMove.Riposte) Shot(id.ToString());
+                    moves[move.name] = moves.TryGetValue(move.name, out int n) ? n + 1 : 1;
                     if (bot == DuelBot.Dodger) dodgeIn = 0.3f;
                 };
-                brain.DuelEvaded += () => { evades++; };
-                brain.PostureBroken += () => { breaks++; };
-                brain.DuelStrikeIncoming += red =>
+                if (brain != null) brain.DuelEvaded += () => { evades++; };
+                if (brain != null) brain.PostureBroken += () => { breaks++; };
+                if (brain != null) brain.DuelStrikeIncoming += (move, strike) =>
                 {
+                    bool red = strike.unblockable;
+                    Shot($"{move.name}_{strike.kind}");
                     if (bot == DuelBot.Dodger) return;
                     if (red) dodgeIn = 0.17f;
                     else parryIn = 0.1f;
-                    Shot(red ? "red" : "flash");
                 };
 
-                if (bot == DuelBot.Enraged) leader.ReceiveAttack(new AttackInfo(player, 63, false, false)); // 直接打到半血以下
-                float elapsed = 0f, nextPress = 0f, lastDodge = 0f;
+                if (bot == DuelBot.Enraged) leader.ReceiveAttack(new AttackInfo(player, leader.Data.MaxHp / 2 + 13, false, false)); // 直接打到半血以下
+                float elapsed = 0f, nextPress = 0f, lastDodge = 0f, nextWet = 3f;
                 bool dead = false;
                 while (elapsed < seconds && !dead)
                 {
                     float dx = leader.transform.position.x - player.transform.position.x;
                     float move = 0f;
-                    if ((bot == DuelBot.Masher || bot == DuelBot.Dodger) && (Mathf.Abs(dx) > 1.1f || Math.Sign(dx) != player.Facing)) move = Mathf.Sign(dx);
+                    if (boss && bot == DuelBot.Enraged && elapsed > 6f && leader.Hp > leader.Data.MaxHp / 4)
+                    {
+                        leader.ReceiveAttack(new AttackInfo(player, leader.Hp - 60 + 12, false, false)); // 壓進殘血過壓
+                    }
+                    if (boss && elapsed >= nextWet)
+                    {
+                        // 機器人不會敲閥門：固定時間淋濕，模擬會用水的玩家。
+                        leader.ApplyWet(HardBossRules.HardWetDurationSeconds);
+                        nextWet = elapsed + 12f;
+                    }
+                    if ((bot == DuelBot.Masher || bot == DuelBot.Dodger || bot == DuelBot.Jumper) && (Mathf.Abs(dx) > (boss ? 1.6f : 1.1f) || Math.Sign(dx) != player.Facing)) move = Mathf.Sign(dx);
                     motor.SetMoveInput(move, player.Brain.CanMoveHorizontally);
                     if (bot == DuelBot.Parrier || bot == DuelBot.Enraged)
                     {
@@ -585,7 +599,7 @@ namespace EdenFall.EditorTools
                         }
                         else if (dodgeNow) player.Brain.PressDodge();
                         else if (parryIn <= 0f && player.Brain.State == PlayerCombatState.Blocking && player.Brain.StateTime > 0.3f) player.Brain.ReleaseBlock();
-                        if (Math.Sign(dx) != player.Facing || Mathf.Abs(dx) > 1.6f) motor.SetMoveInput(Mathf.Sign(dx), player.Brain.CanMoveHorizontally);
+                        if (Math.Sign(dx) != player.Facing || Mathf.Abs(dx) > (boss ? 1.9f : 1.6f)) motor.SetMoveInput(Mathf.Sign(dx), player.Brain.CanMoveHorizontally);
                         else if (player.Brain.State == PlayerCombatState.ParryCounter && player.Brain.StateTime > 0.3f)
                         {
                             player.Brain.PressAttack();
@@ -596,7 +610,7 @@ namespace EdenFall.EditorTools
                     {
                         // 負責人的打法：他一起手就往他身上閃過去，平常也不停閃，其餘時間都在砍。
                         bool dodgeNow = dodgeIn > 0f && (dodgeIn -= Time.deltaTime) <= 0f;
-                        if (dodgeNow || (elapsed - lastDodge > 1.6f && Mathf.Abs(dx) < 1.6f))
+                        if (dodgeNow || (elapsed - lastDodge > 1.6f && Mathf.Abs(dx) < (boss ? 2.4f : 1.6f)))
                         {
                             motor.SetMoveInput(Mathf.Sign(dx), true);
                             player.Brain.PressDodge();
@@ -609,6 +623,8 @@ namespace EdenFall.EditorTools
                         {
                             case DuelBot.Masher:
                             case DuelBot.Dodger:
+                            case DuelBot.Jumper:
+                                if (bot == DuelBot.Jumper && motor.IsGrounded) player.Brain.PressJump();
                                 player.Brain.PressAttack();
                                 player.Brain.ReleaseAttack();
                                 nextPress = elapsed + 0.12f;
@@ -646,7 +662,7 @@ namespace EdenFall.EditorTools
                 player.HitResolved -= count;
                 player.Brain.HealCompleted -= onHealed;
                 stats.RestoreFull();
-                _log.AppendLine($"[DUEL] {bot}: {elapsed:F1}s，組長{(dead ? "被打死" : $"剩 HP {leader.Hp}")}；玩家被打中 {hit}、普通格擋 {blocked}、完美格擋 {parried}；{death}" + (potions > 0 ? $"；喝藥成功 {healed}/{potions}" : string.Empty));
+                _log.AppendLine($"[DUEL] {bot}: {elapsed:F1}s，{(boss ? "Boss" : "組長")}{(dead ? "被打死" : $"剩 HP {leader.Hp}")}；玩家被打中 {hit}、普通格擋 {blocked}、完美格擋 {parried}；{death}" + (potions > 0 ? $"；喝藥成功 {healed}/{potions}" : string.Empty));
                 var used = new List<string>();
                 foreach (KeyValuePair<string, int> move in moves) used.Add($"{move.Key}×{move.Value}");
                 _log.AppendLine($"[DUEL]   出招 {string.Join("、", used)}；閃避 {evades}、架勢崩潰 {breaks}");

@@ -9,7 +9,7 @@ namespace EdenFall.Combat
     /// 純邏輯在 <see cref="EliteTurnTracker"/>、<see cref="EliteShieldLogic"/>、<see cref="EliteMoveSelector"/>。
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed partial class EliteEnemyAI : EnemyBrainBase
+    public sealed partial class EliteEnemyAI : DuelistBrain
     {
         private enum Phase
         {
@@ -144,7 +144,7 @@ namespace EdenFall.Combat
             if (_dashCooldownLeft > 0f) _dashCooldownLeft -= dt;
             // 生成端可能直接設定面向（BattleTransitionManager 開場面向玩家），以本體為準。
             if (_turn.Facing != Self.Facing) _turn.SnapTo(Self.Facing);
-            if (_dueling || (IsHardMode && _phase == Phase.Idle))
+            if (Dueling || (IsHardMode && _phase == Phase.Idle))
             {
                 ThinkDuel(dt);
                 return;
@@ -315,7 +315,7 @@ namespace EdenFall.Combat
             if (slashHitbox != null) slashHitbox.Deactivate();
             if (dashHitbox != null) dashHitbox.Deactivate();
             if (telegraph != null) telegraph.End(true);
-            if (_dueling)
+            if (Dueling)
             {
                 InterruptDuel();
                 return;

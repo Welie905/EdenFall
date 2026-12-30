@@ -111,7 +111,7 @@ namespace EdenFall.Combat
             new DuelStrike { startup = startup, active = active, damage = damage, lungeSpeed = lunge, unblockable = red, passThrough = pass };
 
         private static DuelStrike Dash(float startup, float damage) =>
-            new DuelStrike { startup = startup, active = 0.55f, damage = damage, lungeSpeed = 9f, unblockable = true, dashHitbox = true, passThrough = true };
+            new DuelStrike { startup = startup, active = 0.55f, damage = damage, lungeSpeed = 9f, unblockable = true, kind = DuelStrikeKind.Dash, passThrough = true };
 
         /// <summary>主動選招的權重（不含距離與冷卻）；依玩家習慣調整。回馬槍與盾反反擊只由反應觸發。</summary>
         public static float Weight(EliteDuelMove move, in EliteDuelContext c)

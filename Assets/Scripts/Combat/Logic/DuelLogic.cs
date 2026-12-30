@@ -210,6 +210,19 @@ namespace EdenFall.Combat
         }
     }
 
+    /// <summary>一下攻擊的種類（決定用哪個判定框，以及預備姿勢）。</summary>
+    public enum DuelStrikeKind
+    {
+        /// <summary>一般近戰。</summary>
+        Melee,
+        /// <summary>衝刺（較大的判定框）。</summary>
+        Dash,
+        /// <summary>地面震波：要跳。</summary>
+        Ground,
+        /// <summary>投射物：可彈回去。</summary>
+        Projectile,
+    }
+
     /// <summary>一招裡的一下攻擊（資料）。</summary>
     [Serializable]
     public sealed class DuelStrike
@@ -229,8 +242,11 @@ namespace EdenFall.Combat
         [Tooltip("紅光：不可格擋。")]
         public bool unblockable;
 
-        [Tooltip("使用衝刺判定框（較大）。")]
-        public bool dashHitbox;
+        [Tooltip("種類。")]
+        public DuelStrikeKind kind;
+
+        [Tooltip("投射物每一發的角度（度，0 = 水平，正值往上）。")]
+        public float[] angles;
 
         [Tooltip("判定期間穿過玩家（否則貼到玩家就停）。")]
         public bool passThrough;
@@ -260,6 +276,77 @@ namespace EdenFall.Combat
 
         [Tooltip("依序打出的每一下。")]
         public DuelStrike[] strikes = { new DuelStrike() };
+    }
+
+    /// <summary>困難模式的節奏與架勢數值（資料；預設值為組長的手感）。</summary>
+    [Serializable]
+    public sealed class DuelTuning
+    {
+        [Header("架勢")]
+        [Tooltip("架勢上限。")]
+        public float postureMax = 100f;
+
+        [Tooltip("多久沒被打才開始回復（秒）。")]
+        public float postureRegenDelay = 1.8f;
+
+        [Tooltip("每秒回復的架勢。")]
+        public float postureRegen = 14f;
+
+        [Tooltip("普攻命中累積的架勢。")]
+        public float postureLight = 8f;
+
+        [Tooltip("蓄力重擊命中（含被盾擋下）累積的架勢。")]
+        public float postureHeavy = 24f;
+
+        [Tooltip("玩家完美格擋累積的架勢。")]
+        public float postureParry = 24f;
+
+        [Tooltip("打在破綻或背後的架勢倍率。")]
+        public float posturePunishMultiplier = 1.5f;
+
+        [Tooltip("架勢崩潰的暈眩秒數。")]
+        public float postureBreakStun = 2.2f;
+
+        [Header("反應與節奏")]
+        [Tooltip("看到玩家動作的反應時間（秒）。")]
+        public float reactionTime = 0.2f;
+
+        [Tooltip("玩家連續按住格擋多久算「龜縮」（秒）。")]
+        public float turtleTime = 0.8f;
+
+        [Tooltip("玩家習慣的淡忘半衰期（秒）。")]
+        public float habitHalfLife = 6f;
+
+        [Tooltip("兩招之間的思考間隔（最短, 最長；秒）。")]
+        public Vector2 thinkPause = new Vector2(0.05f, 0.4f);
+
+        [Tooltip("移動速度倍率。")]
+        public float speedMultiplier = 1.6f;
+
+        [Range(0f, 1f), Tooltip("玩家提早閃避時，收住這一刀等他落地的機率。")]
+        public float dodgeCatchChance = 0.85f;
+
+        [Tooltip("玩家跳在空中時，是否也收住這一刀等他落地（地面震波除外）。")]
+        public bool catchesJump;
+
+        [Range(0f, 1f), Tooltip("收招時直接接下一招的機率。")]
+        public float chainChance = 0.45f;
+
+        [Tooltip("一口氣最多額外接幾招；之後一定露出破綻。")]
+        public int maxChain = 2;
+
+        [Header("閃避")]
+        [Tooltip("後撤閃避距離（公尺）。")]
+        public float evadeDistance = 2.8f;
+
+        [Tooltip("閃避秒數（期間無敵）。")]
+        public float evadeDuration = 0.28f;
+
+        [Tooltip("閃避落地後的破綻秒數。")]
+        public float evadeRecovery = 0.22f;
+
+        [Tooltip("閃避冷卻秒數。")]
+        public float evadeCooldown = 2.4f;
     }
 
     /// <summary>出招階段。</summary>

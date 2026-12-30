@@ -4,29 +4,24 @@ using UnityEngine;
 namespace EdenFall.Combat
 {
     /// <summary>
-    /// 汽水怪 Boss AI（一般模式 12 狀態；困難模式 18 狀態）：
-    /// - 一般模式：一階段拍擊／單發噴吐／紅光衝撞 → 半血咆哮 → 二階段 3 發扇形＋紅光氣泡爆裂＋間隔縮短 20%。
-    /// - 困難模式新增：
-    ///   1) 快慢變奏二連拍（<c>SlamComboStartup / SlamComboActive</c>），彈反任一拍照樣打斷霸體；
-    ///   2) 噴吐升級：一階段 2 發交錯、二階段 3+2 兩波扇形（<c>SpitWaveGap / SpitWaveTwo</c>）；
-    ///   3) 二階段紅光連攜（<c>ComboBubbleTelegraph</c>）：衝撞後接縮短前搖的氣泡爆裂，結尾送 1.6s 大破綻；
-    ///   4) 水閥門博弈：乾燥且站進就緒閥門區時，主動衝撞或噴吐脫離；
-    ///   5) 25% 殘血過壓（<c>OverpressureRoar</c>）：短咆哮 0.8s，前搖再快 10%、每 2 招必出紅光；
-    ///   6) 技巧正向獎賞：完美格擋拍擊或反彈噴吐命中 Boss 時，延長淋濕 +1.5s。
-    /// 純邏輯在 <see cref="BossPhaseTracker"/>、<see cref="BossMoveSelector"/>、<see cref="HardBossRules"/>。
+    /// 汽水怪 Boss AI（docs/02 §4.3 招式表）：
+    /// 第一階段拍擊（近戰 ×1.0，可格擋）、汽水噴吐（<see cref="EnemyProjectile2D"/> ×0.8，可完美格擋反彈）、
+    /// 衝撞（紅光 ×1.3，不可格擋）；HP 降到門檻以下咆哮 1.5s（不傷害），之後第二階段噴吐改 3 發扇形、
+    /// 新增氣泡爆裂（紅光地面衝擊波 ×1.2，跳躍躲），出招間隔縮短 20%。
+    /// Boss 霸體（一般命中不硬直、不中斷，見 <see cref="EnemyCombatant.HasSuperArmor"/>），免疫暈眩與破甲；
+    /// 只有完美格擋拍擊能打斷。淋濕時前搖與紅光預警變慢（<see cref="EnemyCombatant.StartupTimeScale"/>）、移速降低。
+    /// 純邏輯在 <see cref="BossPhaseTracker"/>、<see cref="BossMoveSelector"/>；數值全部是 SerializeField，實機調整後回填 docs。
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class BossController : EnemyBrainBase
+    public sealed partial class BossController : DuelistBrain
     {
         private enum State
         {
             Idle,
             SlamStartup, SlamActive, SlamRecovery,
-            SlamComboStartup, SlamComboActive,
-            SpitStartup, SpitWaveGap, SpitWaveTwo, SpitRecovery,
+            SpitStartup, SpitRecovery,
             ChargeTelegraph, ChargeActive, ChargeRecovery,
-            BubbleTelegraph, ComboBubbleTelegraph, BubbleActive, BubbleRecovery,
-            OverpressureRoar,
+            BubbleTelegraph, BubbleActive, BubbleRecovery,
         }
 
         [Header("參照")]
@@ -150,18 +145,7 @@ namespace EdenFall.Combat
         [SerializeField, Tooltip("目標在此距離內才會使用氣泡爆裂（衝擊波覆蓋範圍，公尺，水平）。")]
         private float bubbleMaxRange = 8f;
 
-        [Header("困難模式進階參數（一般模式不啟用）")]
-        [SerializeField, Tooltip("困難模式延遲二連拍第二拍前搖秒數（慢半拍變奏，可完美格擋打斷）。")]
-        private float hardSlamComboStartup = 0.48f;
-
-        [SerializeField, Tooltip("困難模式二階段衝撞接氣泡爆裂連攜的預警秒數。")]
-        private float hardComboBubbleTelegraph = 0.65f;
-
-        [SerializeField, Tooltip("困難模式 25% 殘血過壓短咆哮秒數。")]
-        private float hardOverpressureRoarDuration = 0.8f;
-
         private BossPhaseTracker _tracker;
-        private WaterValveMechanism[] _arenaValves = new WaterValveMechanism[0];
         private State _state = State.Idle;
         private float _stateTime;
         private float _attackCooldownLeft;
@@ -169,22 +153,16 @@ namespace EdenFall.Combat
         private float _chargeCooldownLeft;
         private float _bubbleCooldownLeft;
         private int _normalMovesSinceRed;
-        private int _slamCount;
-        private int _chargeCount;
-        private bool _overpressureTriggered;
-        private bool _lastBubbleWasCombo;
 
         /// <summary>目前階段（供 Debug 面板／HUD 讀取）。</summary>
         public BossPhase Phase => _tracker != null ? _tracker.Phase : BossPhase.One;
-
-        /// <summary>困難模式是否已進入 25% 殘血過壓狀態。</summary>
-        public bool IsOverpressured => IsHardMode && _overpressureTriggered;
 
         /// <inheritdoc />
         protected override void Awake()
         {
             base.Awake();
             _tracker = new BossPhaseTracker(phaseTwoHpThreshold, roarDuration, phaseTwoIntervalMultiplier);
+            AwakeDuel();
             Self.Parried += HandleParried;
             Self.HitReceived += HandleHitReceived;
         }
@@ -192,6 +170,7 @@ namespace EdenFall.Combat
         /// <inheritdoc />
         protected override void OnDestroy()
         {
+            DestroyDuel();
             if (Self != null)
             {
                 Self.Parried -= HandleParried;
@@ -200,36 +179,11 @@ namespace EdenFall.Combat
             base.OnDestroy();
         }
 
-        // 生成後第一幀（EnemyCombatant.Initialize 之後）向 HUD 回報起始階段並快取場內水閥門。
+        // 生成後第一幀（EnemyCombatant.Initialize 之後）向 HUD 回報起始階段，並快取場內水閥門。
         private void Start()
         {
             PublishPhase();
-            if (transform.parent != null)
-            {
-                _arenaValves = transform.parent.GetComponentsInChildren<WaterValveMechanism>(true);
-            }
-        }
-
-        private void HandleParried(ICombatant _)
-        {
-            RewardSkillfulCounter("完美格擋拍擊");
-        }
-
-        private void HandleHitReceived(EnemyHitReport hit)
-        {
-            if (hit.FromReflectedProjectile) RewardSkillfulCounter("反彈噴吐命中");
-        }
-
-        private void RewardSkillfulCounter(string reason)
-        {
-            if (!IsHardMode) return;
-            if (Self.ExtendWet(HardBossRules.ParryOrReflectWetBonusSeconds))
-            {
-                BattleEvents.RaiseEnemyCue(EnemyCueEvent.HardWetExtended);
-#if UNITY_EDITOR || DEBUG
-                Debug.Log($"[Boss] 困難技巧獎賞（{reason}）：淋濕延長 +{HardBossRules.ParryOrReflectWetBonusSeconds:F1}s！");
-#endif
-            }
+            if (transform.parent != null) _arenaValves = transform.parent.GetComponentsInChildren<WaterValveMechanism>(true);
         }
 
         /// <summary>以 Core 端鏡像發布目前階段給 HUD（<see cref="BattleEvents.BossPhaseChanged"/>）。</summary>
@@ -261,37 +215,23 @@ namespace EdenFall.Combat
                 if (_tracker.Tick(dt)) EndRoar();
                 return;
             }
-
-            // 困難模式 25% 殘血過壓短咆哮（僅觸發一次）
-            int maxHp = Self.Data != null ? Self.Data.MaxHp : 300;
-            if (!_overpressureTriggered && _tracker.Phase == BossPhase.Two && HardBossRules.IsOverpressureHp(IsHardMode, Self.Hp, maxHp))
+            // 困難模式交給戰鬥大腦；切換難度時等目前這招結束才換手。
+            if (Dueling || (IsHardMode && _state == State.Idle))
             {
-                BeginOverpressureRoar();
+                ThinkDuel(dt);
                 return;
             }
-
             if (!Self.CanAct) return;
 
             _stateTime += dt;
-            float startupScale = EffectiveStartupScale();
+            float startupScale = Self.StartupTimeScale;
             switch (_state)
             {
                 case State.Idle:
                     TickIdle();
                     break;
 
-                // ---- 殘血過壓短咆哮（困難模式） ----
-                case State.OverpressureRoar:
-                    Self.Move(0f);
-                    if (_stateTime >= hardOverpressureRoarDuration)
-                    {
-                        if (roarCue != null) roarCue.Stop();
-                        _attackCooldownLeft = Mathf.Min(_attackCooldownLeft, attackInterval * 0.4f);
-                        EnterState(State.Idle);
-                    }
-                    break;
-
-                // ---- 拍擊與困難延遲二連拍 ----
+                // ---- 拍擊 ----
                 case State.SlamStartup:
                     Self.Move(0f);
                     if (_stateTime >= slamStartup * startupScale)
@@ -304,33 +244,6 @@ namespace EdenFall.Combat
                     if (_stateTime >= slamActive)
                     {
                         if (slamHitbox != null) slamHitbox.Deactivate();
-                        float dist = Mathf.Abs(DeltaXToTarget);
-                        if (HardBossRules.ShouldChainSlamCombo(IsHardMode, _slamCount, dist, slamRange))
-                        {
-                            FaceTarget();
-                            BattleEvents.RaiseEnemyCue(EnemyCueEvent.HardComboTelegraph);
-                            EnterState(State.SlamComboStartup);
-                        }
-                        else
-                        {
-                            _slamCount++;
-                            EnterState(State.SlamRecovery);
-                        }
-                    }
-                    break;
-                case State.SlamComboStartup:
-                    Self.Move(0f);
-                    if (_stateTime >= hardSlamComboStartup * startupScale)
-                    {
-                        EnterState(State.SlamComboActive);
-                        ActivateHitbox(slamHitbox, slamDamageMultiplier * 1.1f, false);
-                    }
-                    break;
-                case State.SlamComboActive:
-                    if (_stateTime >= slamActive)
-                    {
-                        if (slamHitbox != null) slamHitbox.Deactivate();
-                        _slamCount++;
                         EnterState(State.SlamRecovery);
                     }
                     break;
@@ -338,33 +251,14 @@ namespace EdenFall.Combat
                     if (_stateTime >= slamRecovery) FinishMove(false);
                     break;
 
-                // ---- 汽水噴吐與困難兩波扇形 ----
+                // ---- 汽水噴吐 ----
                 case State.SpitStartup:
                     Self.Move(0f);
                     if (_stateTime >= spitStartup * startupScale)
                     {
-                        FireSpitWaveOne();
-                        if (HardBossRules.ShouldFireSpitWaveTwo(IsHardMode, _tracker.IsPhaseTwoMoveset))
-                        {
-                            EnterState(State.SpitWaveGap);
-                        }
-                        else
-                        {
-                            EnterState(State.SpitRecovery);
-                        }
+                        FireSpit(SpitCount > 1 ? phaseTwoSpreadAngles : null, spitDamageMultiplier);
+                        EnterState(State.SpitRecovery);
                     }
-                    break;
-                case State.SpitWaveGap:
-                    Self.Move(0f);
-                    if (_stateTime >= HardBossRules.SpitWaveGapSeconds * Self.StartupTimeScale)
-                    {
-                        FaceTarget();
-                        EnterState(State.SpitWaveTwo);
-                    }
-                    break;
-                case State.SpitWaveTwo:
-                    FireSpitAngles(HardBossRules.PhaseTwoHardWaveTwoAngles);
-                    EnterState(State.SpitRecovery);
                     break;
                 case State.SpitRecovery:
                     if (_stateTime >= spitRecovery)
@@ -374,7 +268,7 @@ namespace EdenFall.Combat
                     }
                     break;
 
-                // ---- 衝撞（紅光）與二階段紅光連攜 ----
+                // ---- 衝撞（紅光） ----
                 case State.ChargeTelegraph:
                     Self.Move(0f);
                     if (_stateTime >= chargeTelegraphDuration * startupScale)
@@ -390,25 +284,7 @@ namespace EdenFall.Combat
                         Self.Move(0f);
                         if (chargeHitbox != null) chargeHitbox.Deactivate();
                         if (telegraph != null) telegraph.End();
-
-                        if (HardBossRules.ShouldChainChargeToBubble(IsHardMode, _tracker.IsPhaseTwoMoveset, _chargeCount))
-                        {
-                            _chargeCount++;
-                            _chargeCooldownLeft = chargeCooldown;
-                            _lastBubbleWasCombo = true;
-                            float comboTele = hardComboBubbleTelegraph * startupScale;
-                            if (telegraph != null) telegraph.Begin(comboTele);
-                            BattleEvents.RaiseEnemyCue(EnemyCueEvent.HardBossComboRed);
-                            EnterState(State.ComboBubbleTelegraph);
-#if UNITY_EDITOR || DEBUG
-                            Debug.Log($"[Boss] 困難紅光連攜！衝撞接氣泡爆裂（預警 {comboTele:F2}s；先閃後跳；t={Time.time:F2}）");
-#endif
-                        }
-                        else
-                        {
-                            _chargeCount++;
-                            EnterState(State.ChargeRecovery);
-                        }
+                        EnterState(State.ChargeRecovery);
                     }
                     break;
                 case State.ChargeRecovery:
@@ -432,14 +308,6 @@ namespace EdenFall.Combat
 #endif
                     }
                     break;
-                case State.ComboBubbleTelegraph:
-                    Self.Move(0f);
-                    if (_stateTime >= hardComboBubbleTelegraph * startupScale)
-                    {
-                        EnterState(State.BubbleActive);
-                        ActivateHitbox(bubbleHitbox, bubbleDamageMultiplier, true);
-                    }
-                    break;
                 case State.BubbleActive:
                     Self.Move(0f);
                     if (_stateTime >= bubbleActive)
@@ -450,22 +318,13 @@ namespace EdenFall.Combat
                     }
                     break;
                 case State.BubbleRecovery:
-                    float recovery = _lastBubbleWasCombo ? HardBossRules.ComboBubbleRecoverySeconds : bubbleRecovery;
-                    if (_stateTime >= recovery)
+                    if (_stateTime >= bubbleRecovery)
                     {
-                        _lastBubbleWasCombo = false;
                         _bubbleCooldownLeft = bubbleCooldown;
                         FinishMove(true);
                     }
                     break;
             }
-        }
-
-        private float EffectiveStartupScale()
-        {
-            float scale = Self.StartupTimeScale;
-            if (IsOverpressured) scale *= HardBossRules.OverpressureStartupScale;
-            return scale;
         }
 
         private float ChargeDuration => chargeSpeed > 0f ? Mathf.Max(0.05f, chargeDistance / chargeSpeed) : 0.05f;
@@ -478,19 +337,6 @@ namespace EdenFall.Combat
 
             if (_attackCooldownLeft <= 0f && RequestAttackToken())
             {
-                // 困難模式水閥門博弈：乾燥且站進就緒閥門潑水區時，優先衝撞脫離或噴吐逼退
-                BossMove escape = HardBossRules.ChooseValveEscapeMove(
-                    IsHardMode, Self.IsWet, IsInsideReadyValveZone(), _chargeCooldownLeft <= 0f, _spitCooldownLeft <= 0f);
-                if (escape != BossMove.None)
-                {
-                    BeginMove(escape);
-                    return;
-                }
-
-                int effectiveNormalsBeforeRed = IsOverpressured
-                    ? HardBossRules.OverpressureNormalMovesBeforeRed
-                    : normalMovesBeforeRed;
-
                 var context = new BossMoveContext
                 {
                     Distance = distance,
@@ -504,7 +350,7 @@ namespace EdenFall.Combat
                     ChargeReady = _chargeCooldownLeft <= 0f,
                     BubbleReady = _bubbleCooldownLeft <= 0f,
                     NormalMovesSinceRed = _normalMovesSinceRed,
-                    NormalMovesBeforeRed = effectiveNormalsBeforeRed,
+                    NormalMovesBeforeRed = normalMovesBeforeRed,
                 };
                 BossMove move = BossMoveSelector.Choose(context);
                 if (move != BossMove.None)
@@ -521,23 +367,11 @@ namespace EdenFall.Combat
             else Self.Move(0f);
         }
 
-        private bool IsInsideReadyValveZone()
-        {
-            if (_arenaValves == null || _arenaValves.Length == 0) return false;
-            Vector2 pos = transform.position;
-            for (int i = 0; i < _arenaValves.Length; i++)
-            {
-                WaterValveMechanism valve = _arenaValves[i];
-                if (valve != null && valve.IsReady && valve.ContainsSplashPoint(pos)) return true;
-            }
-            return false;
-        }
-
         private void BeginMove(BossMove move)
         {
             Self.Move(0f);
             NotifyAttackStarted();
-            float scale = EffectiveStartupScale();
+            float scale = Self.StartupTimeScale;
             switch (move)
             {
                 case BossMove.Slam:
@@ -546,7 +380,7 @@ namespace EdenFall.Combat
                     break;
                 case BossMove.Spit:
                     EnterState(State.SpitStartup);
-                    LogMove(_tracker.IsPhaseTwoMoveset ? (IsHardMode ? "汽水噴吐 3+2 兩波扇形" : $"汽水噴吐 ×{SpitCount} 扇形") : (IsHardMode ? "汽水噴吐 ×2 交錯" : "汽水噴吐"), spitDamageMultiplier, spitStartup * scale, false);
+                    LogMove(_tracker.IsPhaseTwoMoveset ? $"汽水噴吐 ×{SpitCount} 扇形" : "汽水噴吐", spitDamageMultiplier, spitStartup * scale, false);
                     break;
                 case BossMove.Charge:
                     EnterState(State.ChargeTelegraph);
@@ -554,7 +388,6 @@ namespace EdenFall.Combat
                     LogMove("衝撞", chargeDamageMultiplier, chargeTelegraphDuration * scale, true);
                     break;
                 case BossMove.BubbleBurst:
-                    _lastBubbleWasCombo = false;
                     EnterState(State.BubbleTelegraph);
                     if (telegraph != null) telegraph.Begin(bubbleTelegraphDuration * scale);
                     LogMove("氣泡爆裂", bubbleDamageMultiplier, bubbleTelegraphDuration * scale, true);
@@ -566,9 +399,7 @@ namespace EdenFall.Combat
         {
             if (wasRed) _normalMovesSinceRed = 0;
             else _normalMovesSinceRed++;
-            float interval = attackInterval * _tracker.IntervalMultiplier;
-            if (IsHardMode) interval *= 0.9f;
-            _attackCooldownLeft = interval;
+            _attackCooldownLeft = attackInterval * _tracker.IntervalMultiplier;
             ReleaseAttackToken();
             EnterState(State.Idle);
         }
@@ -577,24 +408,8 @@ namespace EdenFall.Combat
             ? phaseTwoSpreadAngles.Length
             : 1;
 
-        private void FireSpitWaveOne()
-        {
-            if (IsHardMode)
-            {
-                FireSpitAngles(_tracker.IsPhaseTwoMoveset
-                    ? HardBossRules.PhaseTwoHardWaveOneAngles
-                    : HardBossRules.PhaseOneHardAngles);
-                return;
-            }
-            if (SpitCount == 1)
-            {
-                FireSpitAngles(null);
-                return;
-            }
-            FireSpitAngles(phaseTwoSpreadAngles);
-        }
-
-        private void FireSpitAngles(float[] angles)
+        // angles 為 null 時只發水平一發。
+        private void FireSpit(float[] angles, float multiplier)
         {
             if (projectilePrefab == null || Self.Data == null)
             {
@@ -604,7 +419,7 @@ namespace EdenFall.Combat
                 return;
             }
             int facing = Self.Facing;
-            int attack = CalculateMoveAttack(spitDamageMultiplier);
+            int attack = CalculateMoveAttack(multiplier);
             Vector3 origin = transform.position + new Vector3(muzzleOffset.x * facing, muzzleOffset.y, 0f);
             if (angles == null || angles.Length == 0)
             {
@@ -629,6 +444,11 @@ namespace EdenFall.Combat
         private void BeginRoar()
         {
             CancelCurrentMove();
+            if (Dueling)
+            {
+                InterruptDuel();
+                Cue.Enrage();
+            }
             ReleaseAttackToken();
             if (roarCue != null) roarCue.Play();
             PublishPhase();
@@ -641,22 +461,10 @@ namespace EdenFall.Combat
         {
             if (roarCue != null) roarCue.Stop();
             PublishPhase();
+            if (Dueling) Queue((int)BossDuelMove.ChargeQuake); // 咆哮完立刻亮出新招
             _attackCooldownLeft = Mathf.Min(_attackCooldownLeft, attackInterval * _tracker.IntervalMultiplier * 0.5f);
 #if UNITY_EDITOR || DEBUG
-            Debug.Log($"[Boss] 第二階段開始：噴吐升級、加入氣泡爆裂、出招間隔 ×{_tracker.IntervalMultiplier:F2}（t={Time.time:F2}）");
-#endif
-        }
-
-        private void BeginOverpressureRoar()
-        {
-            _overpressureTriggered = true;
-            CancelCurrentMove();
-            ReleaseAttackToken();
-            if (roarCue != null) roarCue.Play();
-            BattleEvents.RaiseEnemyCue(EnemyCueEvent.HardBossOverpressure);
-            EnterState(State.OverpressureRoar);
-#if UNITY_EDITOR || DEBUG
-            Debug.Log($"[Boss] 困難殘血過壓啟動（HP {Self.Hp} ≤ 25%）！前搖 ×{HardBossRules.OverpressureStartupScale:F2}、每 2 招必出紅光！");
+            Debug.Log($"[Boss] 第二階段開始：噴吐改 {SpitCount} 發扇形、加入氣泡爆裂、出招間隔 ×{_tracker.IntervalMultiplier:F2}（t={Time.time:F2}）");
 #endif
         }
 
@@ -666,7 +474,6 @@ namespace EdenFall.Combat
             if (chargeHitbox != null) chargeHitbox.Deactivate();
             if (bubbleHitbox != null) bubbleHitbox.Deactivate();
             if (telegraph != null) telegraph.End(true);
-            _lastBubbleWasCombo = false;
             EnterState(State.Idle);
         }
 
@@ -680,7 +487,7 @@ namespace EdenFall.Combat
         {
 #if UNITY_EDITOR || DEBUG
             int attack = Self.Data != null ? CalculateMoveAttack(multiplier) : 0;
-            string phase = IsOverpressured ? "過壓階段" : (_tracker.IsPhaseTwoMoveset ? "第二階段" : "第一階段");
+            string phase = _tracker.IsPhaseTwoMoveset ? "第二階段" : "第一階段";
             string wet = Self.IsWet ? $"［淋濕 剩 {Self.WetRemaining:F1}s］" : string.Empty;
             Debug.Log($"[Boss] {phase}｜{moveName}{(red ? "（紅光，不可格擋）" : string.Empty)} 前搖 {startup:F2}s，招式攻擊力 {attack}（×{multiplier:F1}）{wet}，HP {Self.Hp}（t={Time.time:F2}）");
 #endif
@@ -690,9 +497,10 @@ namespace EdenFall.Combat
         protected override void OnInterrupted()
         {
             // 霸體下只有完美格擋（拍擊）與死亡會走到這裡。
-            bool wasAttacking = _state != State.Idle && _state != State.OverpressureRoar;
+            bool wasAttacking = _state != State.Idle;
             CancelCurrentMove();
             if (roarCue != null && (!Self.IsAlive || _tracker == null || _tracker.Phase != BossPhase.Roar)) roarCue.Stop();
+            if (Dueling) InterruptDuel();
             if (wasAttacking) _attackCooldownLeft = Mathf.Max(_attackCooldownLeft, attackInterval * 0.5f);
         }
 
