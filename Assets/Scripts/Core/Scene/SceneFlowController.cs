@@ -75,6 +75,20 @@ namespace EdenFall.Core
             return true;
         }
 
+        /// <summary>以指定難度開始新遊戲（標題畫面難度選擇面板呼叫）。</summary>
+        public bool StartNewGame(GameDifficulty difficulty)
+        {
+            if (IsBusy || State.CurrentState != GameState.Title) return false;
+            if (!CanLoad(newGameSceneName)) return false;
+            if (CoreServices.TryGet(out DifficultyManager difficultyManager))
+            {
+                difficultyManager.SetNextNewGameDifficulty(difficulty);
+            }
+            if (!State.TryChangeState(GameState.Transitioning)) return false;
+            Run(NewGameRoutine());
+            return true;
+        }
+
         /// <summary>讀檔取代（標題或暫停選單）：拆除目前內容後套用存檔並進入存檔場景。</summary>
         public bool LoadGame(SaveData data)
         {

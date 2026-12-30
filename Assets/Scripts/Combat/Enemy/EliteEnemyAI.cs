@@ -267,7 +267,7 @@ namespace EdenFall.Combat
         private void ActivateHitbox(Hitbox2D hitbox, float multiplier, bool unblockable)
         {
             if (hitbox == null || Self.Data == null) return;
-            int attack = CombatDamageCalculator.MoveAttack(Self.Data.Attack, multiplier);
+            int attack = CalculateMoveAttack(multiplier);
             hitbox.Activate(new AttackInfo(Self, attack, false, unblockable), Self.Facing);
         }
 

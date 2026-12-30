@@ -396,7 +396,7 @@ namespace EdenFall.Combat
                 return;
             }
             int facing = Self.Facing;
-            int attack = CombatDamageCalculator.MoveAttack(Self.Data.Attack, spitDamageMultiplier);
+            int attack = CalculateMoveAttack(spitDamageMultiplier);
             Vector3 origin = transform.position + new Vector3(muzzleOffset.x * facing, muzzleOffset.y, 0f);
             if (SpitCount == 1)
             {
@@ -414,7 +414,7 @@ namespace EdenFall.Combat
         private void ActivateHitbox(Hitbox2D hitbox, float multiplier, bool unblockable)
         {
             if (hitbox == null || Self.Data == null) return;
-            int attack = CombatDamageCalculator.MoveAttack(Self.Data.Attack, multiplier);
+            int attack = CalculateMoveAttack(multiplier);
             hitbox.Activate(new AttackInfo(Self, attack, false, unblockable), Self.Facing);
         }
 
@@ -457,7 +457,7 @@ namespace EdenFall.Combat
         private void LogMove(string moveName, float multiplier, float startup, bool red)
         {
 #if UNITY_EDITOR || DEBUG
-            int attack = Self.Data != null ? CombatDamageCalculator.MoveAttack(Self.Data.Attack, multiplier) : 0;
+            int attack = Self.Data != null ? CalculateMoveAttack(multiplier) : 0;
             string phase = _tracker.IsPhaseTwoMoveset ? "第二階段" : "第一階段";
             string wet = Self.IsWet ? $"［淋濕 剩 {Self.WetRemaining:F1}s］" : string.Empty;
             Debug.Log($"[Boss] {phase}｜{moveName}{(red ? "（紅光，不可格擋）" : string.Empty)} 前搖 {startup:F2}s，招式攻擊力 {attack}（×{multiplier:F1}）{wet}，HP {Self.Hp}（t={Time.time:F2}）");

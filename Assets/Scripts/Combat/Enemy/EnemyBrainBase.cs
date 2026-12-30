@@ -1,3 +1,4 @@
+using EdenFall.Core;
 using UnityEngine;
 
 namespace EdenFall.Combat
@@ -140,6 +141,20 @@ namespace EdenFall.Combat
             Debug.Log($"[EnemyTurnScheduler] 出招結束 ■ {name}（{reason}，t={Time.time:F2}，frame={Time.frameCount}）");
         }
 #endif
+
+        /// <summary>目前套用的遊戲難度（動態讀取，支援暫停選單即時切換）。</summary>
+        protected GameDifficulty CurrentDifficulty => DifficultyManager.CurrentOrDefault;
+
+        /// <summary>目前是否為困難模式。</summary>
+        protected bool IsHardMode => CurrentDifficulty == GameDifficulty.Hard;
+
+        /// <summary>依目前難度計算敵人招式攻擊力。</summary>
+        protected int CalculateMoveAttack(float moveMultiplier)
+        {
+            return Self != null && Self.Data != null
+                ? CombatDamageCalculator.MoveAttack(Self.Data.Attack, moveMultiplier, CurrentDifficulty)
+                : 0;
+        }
 
         /// <summary>水平距離（目標 X − 自己 X）；沒有目標時為 0。</summary>
         protected float DeltaXToTarget => Target != null ? Target.position.x - transform.position.x : 0f;

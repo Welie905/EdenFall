@@ -66,7 +66,7 @@ namespace EdenFall.Combat
                         EnterPhase(Phase.Active);
                         if (attackHitbox != null && Self.Data != null)
                         {
-                            int attack = CombatDamageCalculator.MoveAttack(Self.Data.Attack, damageMultiplier);
+                            int attack = CalculateMoveAttack(damageMultiplier);
                             attackHitbox.Activate(new AttackInfo(Self, attack, false, false), Self.Facing);
                         }
                     }

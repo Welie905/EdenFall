@@ -82,6 +82,15 @@ namespace EdenFall.Combat
         }
 
         /// <summary>
+        /// 含難度倍率的敵人招式攻擊力：<c>round(Atk × 招式倍率 × 難度攻擊倍率)</c>。
+        /// 一般模式倍率為 1.0，結果與 <see cref="MoveAttack(int, float)"/> 完全相同；困難模式為 1.3。
+        /// </summary>
+        public static int MoveAttack(int baseAttack, float multiplier, GameDifficulty difficulty)
+        {
+            return MoveAttack(baseAttack, multiplier * DifficultyRules.EnemyAttackMultiplier(difficulty));
+        }
+
+        /// <summary>
         /// 敵人打玩家：同一條公式；普通格擋先扣護甲再乘倍率、四捨五入且至少 1；完美格擋 0。
         /// </summary>
         public static int EnemyAttackDamage(int enemyAttack, int playerDefense, GuardResult guard, float normalBlockMultiplier)

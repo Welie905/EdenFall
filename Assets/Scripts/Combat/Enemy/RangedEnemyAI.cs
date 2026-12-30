@@ -123,7 +123,7 @@ namespace EdenFall.Combat
             int facing = Self.Facing;
             Vector3 origin = transform.position + new Vector3(muzzleOffset.x * facing, muzzleOffset.y, 0f);
             EnemyProjectile2D projectile = Instantiate(projectilePrefab, origin, Quaternion.identity, transform.parent);
-            projectile.Launch(CombatDamageCalculator.MoveAttack(Self.Data.Attack, damageMultiplier), facing);
+            projectile.Launch(CalculateMoveAttack(damageMultiplier), facing);
         }
 
         private void EnterPhase(Phase phase)

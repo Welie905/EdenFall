@@ -43,6 +43,8 @@ namespace EdenFall.Core
         public List<string> worldStateIds = new List<string>();
         /// <summary>累計遊玩秒數。</summary>
         public float playTimeSeconds;
+        /// <summary>遊戲難度（0 = 一般、1 = 困難；舊存檔無此欄位時預設為 0 一般）。</summary>
+        public int difficulty;
 
         /// <summary>讀檔時是否應對齊出生點（否則使用座標與朝向）。</summary>
         public bool UsesSpawnPoint => !string.IsNullOrEmpty(spawnPointId);
