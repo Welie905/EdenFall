@@ -72,18 +72,19 @@ namespace EdenFall.UI
         /// <inheritdoc />
         public void Show(BattleContext finalBattle)
         {
-            if (titleText != null) titleText.text = title;
-            if (summaryText != null) summaryText.text = BuildSummary(finalBattle);
+            GameDifficulty difficulty = DifficultyManager.CurrentOrDefault;
+            if (titleText != null) titleText.text = EndingSummaryFormatter.FormatTitle(title, difficulty);
+            if (summaryText != null) summaryText.text = BuildSummary(finalBattle, difficulty);
             _shown = true;
             _leaving = false;
             UIVisibility.SetVisible(_group, true);
             UIVisibility.Select(returnToTitleButton);
 #if UNITY_EDITOR || DEBUG
-            Debug.Log("[EndingScreen] 顯示通關結算畫面");
+            Debug.Log($"[EndingScreen] 顯示通關結算畫面（{DifficultyRules.DisplayName(difficulty)}）");
 #endif
         }
 
-        private string BuildSummary(BattleContext finalBattle)
+        private string BuildSummary(BattleContext finalBattle, GameDifficulty difficulty)
         {
             string defeated = EndingSummaryFormatter.DefeatedName(finalBattle, fallbackDefeatedName);
             float playTime = CoreServices.TryGet(out PlayTimeTracker tracker) ? tracker.PlayTimeSeconds : 0f;
@@ -94,7 +95,8 @@ namespace EdenFall.UI
                 hp = stats.Hp;
                 maxHp = stats.MaxHp;
             }
-            return string.Format(summaryFormat, defeated, EndingSummaryFormatter.FormatPlayTime(playTime), hp, maxHp);
+            string body = string.Format(summaryFormat, defeated, EndingSummaryFormatter.FormatPlayTime(playTime), hp, maxHp);
+            return EndingSummaryFormatter.PrependDifficulty(body, difficulty);
         }
 
         private void HandleReturnToTitle()
@@ -132,6 +134,18 @@ namespace EdenFall.UI
     /// <summary>結算畫面摘要的純邏輯（供 EditMode 測試）。</summary>
     internal static class EndingSummaryFormatter
     {
+        /// <summary>結算標題（附加難度徽章）。</summary>
+        public static string FormatTitle(string baseTitle, GameDifficulty difficulty)
+        {
+            return $"{baseTitle}（{DifficultyRules.DisplayName(difficulty)}）";
+        }
+
+        /// <summary>於摘要頂端加上難度列，保留原有摘要格式相容性。</summary>
+        public static string PrependDifficulty(string summaryBody, GameDifficulty difficulty)
+        {
+            return $"難度　{DifficultyRules.DisplayName(difficulty)}\n{summaryBody}";
+        }
+
         /// <summary>遊玩時間格式：未滿 1 小時為 mm:ss，否則 h:mm:ss；負值視為 0。</summary>
         public static string FormatPlayTime(float seconds)
         {

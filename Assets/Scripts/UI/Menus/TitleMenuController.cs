@@ -37,6 +37,7 @@ namespace EdenFall.UI
         private ConfirmDialog _confirm;
         private LoadSavePanel _loadPanel;
         private SettingsMenuController _settingsPanel;
+        private DifficultySelectPanel _difficultyPanel;
 
         private void Awake()
         {
@@ -67,6 +68,7 @@ namespace EdenFall.UI
             CoreServices.TryGet(out _confirm);
             CoreServices.TryGet(out _loadPanel);
             CoreServices.TryGet(out _settingsPanel);
+            CoreServices.TryGet(out _difficultyPanel);
             if (settingsButton != null) settingsButton.interactable = _settingsPanel != null;
             if (CoreServices.TryGet(out _input)) _input.UICancelPressed += HandleCancel;
             _state.StateChanged += HandleStateChanged;
@@ -91,12 +93,23 @@ namespace EdenFall.UI
         private void HandleNewGame()
         {
             if (!IsInteractive) return;
-            if (_saveSystem.AnyExists() && _confirm != null)
+            if (_difficultyPanel != null)
             {
-                _confirm.Show(newGameConfirmMessage, () => _flow.StartNewGame(), () => UIVisibility.Select(newGameButton));
+                _difficultyPanel.Open(ConfirmAndStartNewGame, () => UIVisibility.Select(newGameButton));
                 return;
             }
-            _flow.StartNewGame();
+            ConfirmAndStartNewGame(GameDifficulty.Normal);
+        }
+
+        private void ConfirmAndStartNewGame(GameDifficulty difficulty)
+        {
+            if (!IsInteractive) return;
+            if (_saveSystem.AnyExists() && _confirm != null)
+            {
+                _confirm.Show(newGameConfirmMessage, () => _flow.StartNewGame(difficulty), () => UIVisibility.Select(newGameButton));
+                return;
+            }
+            _flow.StartNewGame(difficulty);
         }
 
         private void HandleContinue()
@@ -137,6 +150,7 @@ namespace EdenFall.UI
         {
             if (_state == null || _state.CurrentState != GameState.Title) return;
             if (_confirm != null && _confirm.IsOpen) _confirm.Cancel();
+            else if (_difficultyPanel != null && _difficultyPanel.IsOpen) _difficultyPanel.Close();
             else if (_settingsPanel != null && _settingsPanel.IsOpen) _settingsPanel.RequestClose();
             else if (_loadPanel != null && _loadPanel.IsOpen) _loadPanel.Close();
         }

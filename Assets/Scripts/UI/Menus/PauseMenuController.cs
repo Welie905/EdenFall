@@ -1,4 +1,5 @@
 using EdenFall.Core;
+using TMPro;
 using UnityEngine;
 
 namespace EdenFall.UI
@@ -36,6 +37,18 @@ namespace EdenFall.UI
         [SerializeField, Tooltip("系統設定按鈕。")]
         private UnityEngine.UI.Button settingsButton;
 
+        [SerializeField, Tooltip("難度自由切換按鈕（一般 ↔ 困難雙向即時切換，可留空）。")]
+        private UnityEngine.UI.Button difficultyToggleButton;
+
+        [SerializeField, Tooltip("難度切換按鈕文字（可留空，留空則自動找按鈕子物件 TMP_Text）。")]
+        private TMP_Text difficultyToggleLabel;
+
+        [SerializeField, Tooltip("難度按鈕文字格式（{0} = 難度名稱）。")]
+        private string difficultyButtonFormat = "難度：{0}（點擊切換）";
+
+        [SerializeField, Tooltip("切換難度後的提示格式（{0} = 新難度名稱）。")]
+        private string difficultyChangedToastFormat = "已切換為{0}";
+
         [SerializeField, Tooltip("退出至桌面按鈕。")]
         private UnityEngine.UI.Button quitButton;
 
@@ -71,6 +84,7 @@ namespace EdenFall.UI
         private SaveSystem _saveSystem;
         private SceneFlowController _flow;
         private InputReader _input;
+        private DifficultyManager _difficulty;
 
         private void Awake()
         {
@@ -82,6 +96,7 @@ namespace EdenFall.UI
             if (loadButton != null) loadButton.onClick.AddListener(HandleLoad);
             if (titleButton != null) titleButton.onClick.AddListener(HandleReturnToTitle);
             if (settingsButton != null) settingsButton.onClick.AddListener(HandleSettings);
+            if (difficultyToggleButton != null) difficultyToggleButton.onClick.AddListener(HandleToggleDifficulty);
             if (quitButton != null) quitButton.onClick.AddListener(HandleQuit);
         }
 
@@ -94,6 +109,7 @@ namespace EdenFall.UI
         {
             if (_state != null) _state.StateChanged -= HandleStateChanged;
             if (_input != null) _input.UICancelPressed -= HandleCancel;
+            if (_difficulty != null) _difficulty.DifficultyChanged -= HandleDifficultyChanged;
         }
 
         private void Bind()
@@ -102,8 +118,10 @@ namespace EdenFall.UI
             _state = CoreServices.Get<GameStateManager>();
             _saveSystem = CoreServices.Get<SaveSystem>();
             _flow = CoreServices.Get<SceneFlowController>();
+            if (CoreServices.TryGet(out _difficulty)) _difficulty.DifficultyChanged += HandleDifficultyChanged;
             if (CoreServices.TryGet(out _input)) _input.UICancelPressed += HandleCancel;
             _state.StateChanged += HandleStateChanged;
+            RefreshDifficultyButton();
         }
 
         private void HandleStateChanged(GameState from, GameState to)
@@ -128,6 +146,7 @@ namespace EdenFall.UI
                 retreatButton.interactable = canRetreat;
             }
             if (retreatUnavailableNote != null) retreatUnavailableNote.SetActive(fromCombat && !canRetreat);
+            RefreshDifficultyButton();
             UIVisibility.SetVisible(_group, true);
             UIVisibility.Select(resumeButton);
         }
@@ -202,6 +221,32 @@ namespace EdenFall.UI
         {
             if (!IsInteractive || settingsPanel == null) return;
             settingsPanel.Open(() => UIVisibility.Select(settingsButton));
+        }
+
+        private void HandleToggleDifficulty()
+        {
+            if (!IsInteractive) return;
+            if (_difficulty == null && !CoreServices.TryGet(out _difficulty)) return;
+            GameDifficulty next = _difficulty.ToggleDifficulty();
+            RefreshDifficultyButton();
+            if (toast != null) toast.Show(string.Format(difficultyChangedToastFormat, DifficultyRules.DisplayName(next)));
+        }
+
+        private void HandleDifficultyChanged(GameDifficulty _)
+        {
+            RefreshDifficultyButton();
+        }
+
+        private void RefreshDifficultyButton()
+        {
+            if (difficultyToggleButton == null) return;
+            if (_difficulty == null) CoreServices.TryGet(out _difficulty);
+            bool available = _difficulty != null;
+            difficultyToggleButton.gameObject.SetActive(available);
+            if (!available) return;
+
+            TMP_Text label = difficultyToggleLabel != null ? difficultyToggleLabel : difficultyToggleButton.GetComponentInChildren<TMP_Text>();
+            if (label != null) label.text = PauseDifficultyFormatter.FormatButton(_difficulty.Current, difficultyButtonFormat);
         }
 
         private void HandleQuit()

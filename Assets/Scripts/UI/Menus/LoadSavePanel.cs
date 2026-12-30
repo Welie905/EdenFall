@@ -128,7 +128,7 @@ namespace EdenFall.UI
             switch (result.Status)
             {
                 case SaveReadStatus.Ok:
-                    card.detailText.text = string.Format(cardFormat, result.Data.sceneDisplayName, result.Data.displayTimestamp, result.Data.playerHp);
+                    card.detailText.text = LoadSaveFormatter.FormatCard(result.Data, cardFormat);
                     break;
                 case SaveReadStatus.Missing:
                     card.detailText.text = emptyText;
