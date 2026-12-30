@@ -56,6 +56,12 @@ namespace EdenFall.Combat
         /// <summary>淋濕狀態改變時觸發（true = 開始淋濕、false = 變乾）。重觸發重置倒數不會再次觸發。</summary>
         public event Action<bool> WetChanged;
 
+        /// <summary>存活受擊時觸發（是否來自背後, 是否被正面舉盾擋下蓄力, 是否為反彈投射物命中）。供高階 AI 讀招反制與獎賞。</summary>
+        public event Action<bool, bool, bool> HitReceived;
+
+        /// <summary>被玩家完美格擋彈反時觸發。</summary>
+        public event Action<ICombatant> Parried;
+
         /// <summary>本次執行期內唯一的敵人編號（<see cref="EnemyHudStatus.EnemyId"/>）。</summary>
         public int HudId { get; private set; }
         /// <summary>敵人數值。</summary>
@@ -128,6 +134,17 @@ namespace EdenFall.Combat
             Debug.Log($"[Wet] {data.DisplayName} {(started ? "淋濕" : "淋濕重置")} {duration:F1}s（有效護甲 {CombatDamageCalculator.EffectiveDefense(data.Defense, ArmorBroken, true)}、移速 ×{Wet.MoveSpeedMultiplier:F2}、前搖 ×{Wet.StartupTimeScale:F2}；t={Time.time:F2}）");
 #endif
             if (started) WetChanged?.Invoke(true);
+            PublishHudStatus();
+            return true;
+        }
+
+        /// <summary>延長目前淋濕秒數（困難模式彈反／反彈命中獎賞）；乾燥時不生效。</summary>
+        public bool ExtendWet(float extraSeconds, float maxRemaining = 12f)
+        {
+            if (!IsAlive || !CanGetWet || !Wet.Extend(extraSeconds, maxRemaining)) return false;
+#if UNITY_EDITOR || DEBUG
+            Debug.Log($"[Wet] {data.DisplayName} 淋濕延長 +{extraSeconds:F1}s（剩 {Wet.Remaining:F1}s；t={Time.time:F2}）");
+#endif
             PublishHudStatus();
             return true;
         }
@@ -242,6 +259,8 @@ namespace EdenFall.Combat
             else if (!IsStunned && !HasSuperArmor) _hitstunLeft = hitstunDuration;
             if (info.Source != null) ApplyKnockback(info.Source.Root.position.x <= transform.position.x ? 1 : -1, hitstunDuration);
             PublishHudStatus();
+            bool fromReflectedProjectile = info.Source is EnemyProjectile2D;
+            HitReceived?.Invoke(fromBehind, heavy.BlockedByShield, fromReflectedProjectile);
             if (!HasSuperArmor) Interrupted?.Invoke();
             return true;
         }
@@ -252,6 +271,7 @@ namespace EdenFall.Combat
             if (!IsAlive) return;
             _hitstunLeft = Mathf.Max(_hitstunLeft, parriedStunDuration);
             if (parrier != null) ApplyKnockback(parrier.Root.position.x <= transform.position.x ? 1 : -1, 0.2f);
+            Parried?.Invoke(parrier);
             Interrupted?.Invoke();
         }
 

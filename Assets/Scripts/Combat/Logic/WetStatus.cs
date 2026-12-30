@@ -41,6 +41,15 @@ namespace EdenFall.Combat
             return wasDry && IsWet;
         }
 
+        /// <summary>延長目前淋濕秒數（困難模式彈反／反彈命中 Boss 的正向獎賞）；若當前乾燥不延長。</summary>
+        public bool Extend(float extraSeconds, float maxRemaining)
+        {
+            if (!IsWet || extraSeconds <= 0f) return false;
+            float cap = Math.Max(Remaining, maxRemaining);
+            Remaining = Math.Min(cap, Remaining + extraSeconds);
+            return true;
+        }
+
         /// <summary>經過 <paramref name="deltaTime"/> 秒；回傳是否在這次 Tick 剛好變乾。</summary>
         public bool Tick(float deltaTime)
         {
