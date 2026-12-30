@@ -215,9 +215,9 @@ namespace EdenFall.Combat
             RewardSkillfulCounter("完美格擋拍擊");
         }
 
-        private void HandleHitReceived(bool fromBehind, bool blockedByShield, bool fromReflectedProjectile)
+        private void HandleHitReceived(EnemyHitReport hit)
         {
-            if (fromReflectedProjectile) RewardSkillfulCounter("反彈噴吐命中");
+            if (hit.FromReflectedProjectile) RewardSkillfulCounter("反彈噴吐命中");
         }
 
         private void RewardSkillfulCounter(string reason)

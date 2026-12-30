@@ -33,6 +33,28 @@ namespace EdenFall.Combat
         }
     }
 
+    /// <summary>敵人存活受擊的摘要（供敵人 AI 判斷反制與獎賞）。</summary>
+    public readonly struct EnemyHitReport
+    {
+        /// <summary>是否為蓄力重擊。</summary>
+        public bool Heavy { get; }
+        /// <summary>是否來自背後。</summary>
+        public bool FromBehind { get; }
+        /// <summary>是否為被彈回來的投射物。</summary>
+        public bool FromReflectedProjectile { get; }
+        /// <summary>是否被盾格擋（只受少量傷害）。</summary>
+        public bool Guarded { get; }
+
+        /// <summary>建立受擊摘要。</summary>
+        public EnemyHitReport(bool heavy, bool fromBehind, bool fromReflectedProjectile, bool guarded)
+        {
+            Guarded = guarded;
+            Heavy = heavy;
+            FromBehind = fromBehind;
+            FromReflectedProjectile = fromReflectedProjectile;
+        }
+    }
+
     /// <summary>可被 Hitbox 命中的戰鬥單位（Combat 模組內部契約）。</summary>
     public interface ICombatant
     {

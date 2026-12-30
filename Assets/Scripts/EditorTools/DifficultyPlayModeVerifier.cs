@@ -31,6 +31,9 @@ namespace EdenFall.EditorTools
         private const string ReportDirKey = "EdenFall_LiveVerify_Dir";
         private const string PrevSceneKey = "EdenFall_LiveVerify_PrevScene";
 
+        private const string DuelOnlyKey = "EdenFall_LiveVerify_DuelOnly";
+        private const string DuelBotsKey = "EdenFall.LiveVerify.DuelBots";
+
         private static double _nextTriggerPollTime;
 
         static DifficultyPlayModeVerifier()
@@ -52,6 +55,10 @@ namespace EdenFall.EditorTools
             if (EditorApplication.isCompiling || EditorApplication.isPlayingOrWillChangePlaymode) return;
             if (!File.Exists(TriggerPath)) return;
 
+            // 先吃進磁碟上的程式改動；若因此開始編譯，保留觸發檔，等重新載入後再啟動（避免播放途中重編）。
+            AssetDatabase.Refresh();
+            if (EditorApplication.isCompiling) return;
+
             string dir = string.Empty;
             try
             {
@@ -61,7 +68,17 @@ namespace EdenFall.EditorTools
             catch { /* ignore */ }
 
             if (string.IsNullOrEmpty(dir)) dir = Path.GetFullPath("Library/LiveVerify");
-            StartVerification(dir);
+            // 內容可加「|duel」：只跑組長對打量測；「|duel:Dodger,Masher」只跑指定的打法。
+            int duel = dir.IndexOf("|duel", StringComparison.Ordinal);
+            if (duel >= 0) SessionState.SetString(DuelBotsKey, dir.Substring(duel + 5).TrimStart(':'));
+            StartVerification(duel >= 0 ? dir.Substring(0, duel) : dir, duel >= 0);
+        }
+
+        /// <summary>選單入口：只跑困難組長對打量測（各種打法的機器人輪流上場）。</summary>
+        [MenuItem("EdenFall/難度系統/執行困難組長對打量測")]
+        public static void RunDuelFromMenu()
+        {
+            StartVerification(Path.GetFullPath("Library/LiveVerify"), true);
         }
 
         /// <summary>選單入口：啟動實機 PlayMode 全流程驗證。</summary>
@@ -71,13 +88,14 @@ namespace EdenFall.EditorTools
             StartVerification(Path.GetFullPath("Library/LiveVerify"));
         }
 
-        private static void StartVerification(string outputDir)
+        private static void StartVerification(string outputDir, bool duelOnly = false)
         {
             Directory.CreateDirectory(outputDir);
             string prevScene = SceneManager.GetActiveScene().path;
             SessionState.SetString(PrevSceneKey, prevScene);
             SessionState.SetString(ReportDirKey, outputDir);
             SessionState.SetBool(ActiveFlagKey, true);
+            SessionState.SetBool(DuelOnlyKey, duelOnly);
 
             // 從 Bootstrap 冷啟動進入真實遊戲流程（Bootstrap → Title）
             EditorSceneManager.OpenScene("Assets/Scenes/Bootstrap.unity", OpenSceneMode.Single);
@@ -93,7 +111,7 @@ namespace EdenFall.EditorTools
                 string dir = SessionState.GetString(ReportDirKey, Path.GetFullPath("Library/LiveVerify"));
                 var runnerGo = new GameObject("DifficultyLiveVerifyRunner");
                 UnityEngine.Object.DontDestroyOnLoad(runnerGo);
-                runnerGo.AddComponent<LiveVerifyRunner>().Begin(dir);
+                runnerGo.AddComponent<LiveVerifyRunner>().Begin(dir, SessionState.GetBool(DuelOnlyKey, false));
             }
             else if (change == PlayModeStateChange.EnteredEditMode)
             {
@@ -164,9 +182,12 @@ namespace EdenFall.EditorTools
             private int _failed;
             private string _dir;
 
-            public void Begin(string outputDir)
+            private bool _duelOnly;
+
+            public void Begin(string outputDir, bool duelOnly)
             {
                 _dir = outputDir;
+                _duelOnly = duelOnly;
                 Application.runInBackground = false;
                 Application.runInBackground = true;
                 StartCoroutine(RunAllFlows());
@@ -176,16 +197,29 @@ namespace EdenFall.EditorTools
             {
                 _log.AppendLine("=== EDENFALL HARD MODE LIVE PLAYMODE VERIFICATION ===");
                 yield return RunFlowSafe("Flow 1: 標題 → 難度選擇面板 → 困難新局", Flow1_TitleAndDifficultySelect());
+                if (_duelOnly)
+                {
+                    yield return RunFlowSafe("困難組長對打量測", DuelProbes());
+                    Finish();
+                    yield return new WaitForSecondsRealtime(0.2f);
+                    EditorApplication.isPlaying = false;
+                    yield break;
+                }
                 yield return RunFlowSafe("Flow 2: 暫停選單雙向切換（困難 ↔ 一般 ↔ 困難）", Flow2_PauseBidirectionalToggle());
                 yield return RunFlowSafe("Flow 3: 補給點困難一次性耗盡與組長戰敗重生還原", Flow3_RefillLimitAndDefeatRestore());
                 yield return RunFlowSafe("Flow 4: 困難多敵人戰（近戰＋遠程雙軌調度）", Flow4_HardMultiEnemyBattle());
                 yield return RunFlowSafe("Flow 5: 汽水怪 Boss 困難實戰（淋濕7s、彈反延淋濕、過壓、結算畫面）", Flow5_HardBossAndEnding());
 
+                Finish();
+                yield return new WaitForSecondsRealtime(0.2f);
+                EditorApplication.isPlaying = false;
+            }
+
+            private void Finish()
+            {
                 _log.AppendLine($"PLAYMODE_SUMMARY: PASS={_passed} FAIL={_failed}");
                 FlushReport();
                 Debug.Log($"[LiveVerify] PlayMode 實機驗證完成：PASS={_passed} / FAIL={_failed}");
-                yield return new WaitForSecondsRealtime(0.2f);
-                EditorApplication.isPlaying = false;
             }
 
             private void FlushReport()
@@ -452,6 +486,174 @@ namespace EdenFall.EditorTools
                     ending != null && ending.IsShown && endTitle != null && endTitle.text.Contains("困難模式") && endSummary != null && endSummary.text.Contains("困難模式"),
                     $"title={endTitle?.text}");
                 yield return CaptureShot("05_hard_ending_screen.png");
+            }
+
+            // ------------------------------------------------------------------ 組長對打量測
+
+            private enum DuelBot { Masher, Passive, Turtle, Healer, Parrier, Enraged, Dodger }
+
+            private IEnumerator DuelProbes()
+            {
+                string only = SessionState.GetString(DuelBotsKey, string.Empty);
+                SessionState.EraseString(DuelBotsKey);
+                foreach (DuelBot bot in (DuelBot[])Enum.GetValues(typeof(DuelBot)))
+                {
+                    if (only.Length > 0 && Array.IndexOf(only.Split(','), bot.ToString()) < 0) continue;
+                    yield return DuelProbe(bot, bot == DuelBot.Masher || bot == DuelBot.Dodger ? 20f : 12f);
+                }
+            }
+
+            // 玩家無敵（只計次、不扣血），以固定打法打一段時間，記錄組長的表現。
+            private IEnumerator DuelProbe(DuelBot bot, float seconds)
+            {
+                PlayerStats stats = CoreServices.Get<PlayerStats>();
+                stats.RestoreFull();
+                var ctx = new BattleContext
+                {
+                    BattleSceneName = "Battle_Edge",
+                    EncounterType = EncounterType.Normal,
+                    IsForced = false,
+                    Snapshot = PreBattleSnapshot.CapturePlayer(),
+                }.WithProfile(AssetDatabase.LoadAssetAtPath<BattleEncounterProfile>("Assets/Data/Encounters/Encounter_RebelLeader.asset"));
+                BattleEvents.RaiseBattleRequested(ctx);
+                yield return WaitUntilState(GameState.Combat, 12f);
+
+                CombatStateMachine player = UnityEngine.Object.FindAnyObjectByType<CombatStateMachine>();
+                Player2DMotor motor = player.GetComponent<Player2DMotor>();
+                EnemyCombatant leader = UnityEngine.Object.FindAnyObjectByType<EnemyCombatant>();
+                int hit = 0, blocked = 0, parried = 0, potions = 0, healed = 0;
+                float taken = 0f, clock = 0f;
+                string death = "玩家撐完全場";
+                Action<HitOutcome, AttackInfo> count = (outcome, info) =>
+                {
+                    float damage = Mathf.Max(1, info.Attack - stats.Defense) * (outcome == HitOutcome.Hit ? 1f : outcome == HitOutcome.Blocked ? 0.5f : 0f);
+                    if (taken < stats.MaxHp && taken + damage >= stats.MaxHp) death = $"玩家不喝藥會死在 {clock:F1}s（組長剩 {leader.Hp}）";
+                    taken += damage;
+                    if (outcome == HitOutcome.Hit) hit++;
+                    else if (outcome == HitOutcome.Blocked) blocked++;
+                    else if (outcome == HitOutcome.Parried) parried++;
+                };
+                Action onHealed = () => healed++;
+                player.HitResolved += count;
+                player.Brain.HealCompleted += onHealed;
+                stats.DebugInvincible = true;
+
+                // 組長困難大腦的事件：統計招式變化，並各拍一張關鍵畫面。
+                EliteEnemyAI brain = leader.GetComponent<EliteEnemyAI>();
+                var moves = new SortedDictionary<string, int>();
+                int evades = 0, breaks = 0;
+                float parryIn = -1f, dodgeIn = -1f;
+                var shots = new HashSet<string>();
+                void Shot(string tag)
+                {
+                    if (shots.Add(tag)) ScreenCapture.CaptureScreenshot(Path.Combine(_dir, $"duel_{bot}_{tag}.png"));
+                }
+                brain.DuelMoveStarted += id =>
+                {
+                    moves[id.ToString()] = moves.TryGetValue(id.ToString(), out int n) ? n + 1 : 1;
+                    if (id >= EliteDuelMove.Riposte) Shot(id.ToString());
+                    if (bot == DuelBot.Dodger) dodgeIn = 0.3f;
+                };
+                brain.DuelEvaded += () => { evades++; };
+                brain.PostureBroken += () => { breaks++; };
+                brain.DuelStrikeIncoming += red =>
+                {
+                    if (bot == DuelBot.Dodger) return;
+                    if (red) dodgeIn = 0.17f;
+                    else parryIn = 0.1f;
+                    Shot(red ? "red" : "flash");
+                };
+
+                if (bot == DuelBot.Enraged) leader.ReceiveAttack(new AttackInfo(player, 63, false, false)); // 直接打到半血以下
+                float elapsed = 0f, nextPress = 0f, lastDodge = 0f;
+                bool dead = false;
+                while (elapsed < seconds && !dead)
+                {
+                    float dx = leader.transform.position.x - player.transform.position.x;
+                    float move = 0f;
+                    if ((bot == DuelBot.Masher || bot == DuelBot.Dodger) && (Mathf.Abs(dx) > 1.1f || Math.Sign(dx) != player.Facing)) move = Mathf.Sign(dx);
+                    motor.SetMoveInput(move, player.Brain.CanMoveHorizontally);
+                    if (bot == DuelBot.Parrier || bot == DuelBot.Enraged)
+                    {
+                        // 看閃光格擋、看紅光閃避、沒事就砍兩刀。
+                        bool parryNow = parryIn > 0f && (parryIn -= Time.deltaTime) <= 0f;
+                        bool dodgeNow = dodgeIn > 0f && (dodgeIn -= Time.deltaTime) <= 0f;
+                        if (parryNow)
+                        {
+                            player.Brain.ReleaseBlock();
+                            player.Brain.PressBlock();
+                        }
+                        else if (dodgeNow) player.Brain.PressDodge();
+                        else if (parryIn <= 0f && player.Brain.State == PlayerCombatState.Blocking && player.Brain.StateTime > 0.3f) player.Brain.ReleaseBlock();
+                        if (Math.Sign(dx) != player.Facing || Mathf.Abs(dx) > 1.6f) motor.SetMoveInput(Mathf.Sign(dx), player.Brain.CanMoveHorizontally);
+                        else if (player.Brain.State == PlayerCombatState.ParryCounter && player.Brain.StateTime > 0.3f)
+                        {
+                            player.Brain.PressAttack();
+                            player.Brain.ReleaseAttack();
+                        }
+                    }
+                    if (bot == DuelBot.Dodger)
+                    {
+                        // 負責人的打法：他一起手就往他身上閃過去，平常也不停閃，其餘時間都在砍。
+                        bool dodgeNow = dodgeIn > 0f && (dodgeIn -= Time.deltaTime) <= 0f;
+                        if (dodgeNow || (elapsed - lastDodge > 1.6f && Mathf.Abs(dx) < 1.6f))
+                        {
+                            motor.SetMoveInput(Mathf.Sign(dx), true);
+                            player.Brain.PressDodge();
+                            lastDodge = elapsed;
+                        }
+                    }
+                    if (elapsed >= nextPress)
+                    {
+                        switch (bot)
+                        {
+                            case DuelBot.Masher:
+                            case DuelBot.Dodger:
+                                player.Brain.PressAttack();
+                                player.Brain.ReleaseAttack();
+                                nextPress = elapsed + 0.12f;
+                                break;
+                            case DuelBot.Turtle:
+                                if (player.Brain.State != PlayerCombatState.Blocking) player.Brain.PressBlock();
+                                nextPress = elapsed + 0.1f;
+                                break;
+                            case DuelBot.Healer:
+                                stats.SetHp(40);
+                                CoreServices.Get<InventoryManager>().RefillPotions();
+                                if (player.Brain.State == PlayerCombatState.IdleMove)
+                                {
+                                    player.Brain.PressPotion();
+                                    potions++;
+                                    nextPress = elapsed + 2.5f;
+                                }
+                                break;
+                        }
+                    }
+                    int evadesBefore = evades, breaksBefore = breaks;
+                    yield return null;
+                    if (evades > evadesBefore) Shot("evade");
+                    if (breaks > breaksBefore)
+                    {
+                        yield return new WaitForSeconds(0.4f);
+                        Shot("broken");
+                    }
+                    elapsed += Time.deltaTime;
+                    clock = elapsed;
+                    dead = leader == null || !leader.IsAlive;
+                }
+
+                stats.DebugInvincible = false;
+                player.HitResolved -= count;
+                player.Brain.HealCompleted -= onHealed;
+                stats.RestoreFull();
+                _log.AppendLine($"[DUEL] {bot}: {elapsed:F1}s，組長{(dead ? "被打死" : $"剩 HP {leader.Hp}")}；玩家被打中 {hit}、普通格擋 {blocked}、完美格擋 {parried}；{death}" + (potions > 0 ? $"；喝藥成功 {healed}/{potions}" : string.Empty));
+                var used = new List<string>();
+                foreach (KeyValuePair<string, int> move in moves) used.Add($"{move.Key}×{move.Value}");
+                _log.AppendLine($"[DUEL]   出招 {string.Join("、", used)}；閃避 {evades}、架勢崩潰 {breaks}");
+                FlushReport();
+                if (!dead) BattleEvents.RaiseRetreatRequested();
+                yield return WaitUntilState(GameState.Exploration, 15f);
+                yield return new WaitForSeconds(0.5f);
             }
 
             // ------------------------------------------------------------------ 小工具
