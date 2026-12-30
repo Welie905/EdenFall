@@ -29,6 +29,8 @@ namespace EdenFall.Combat
         protected EnemyCombatant Self { get; private set; }
         /// <summary>追擊目標（玩家 Root）。</summary>
         protected Transform Target { get; private set; }
+        /// <summary>追擊目標的 2D 戰鬥狀態機（可為 null，供困難模式偵測玩家蓄力等狀態）。</summary>
+        protected CombatStateMachine TargetCombat { get; private set; }
         /// <summary>本場攻擊權調度器；null 代表不排隊（單獨測試或 Boss 單挑）。</summary>
         protected EnemyTurnScheduler Scheduler { get; private set; }
 
@@ -59,6 +61,7 @@ namespace EdenFall.Combat
         public void Bind(Transform target, EnemyTurnScheduler scheduler)
         {
             Target = target;
+            TargetCombat = target != null ? target.GetComponent<CombatStateMachine>() : null;
             if (Scheduler != scheduler)
             {
                 Scheduler?.Unregister(this);
@@ -71,6 +74,7 @@ namespace EdenFall.Combat
         public void SetTarget(Transform target)
         {
             Target = target;
+            TargetCombat = target != null ? target.GetComponent<CombatStateMachine>() : null;
         }
 
         private void Update()
@@ -93,8 +97,14 @@ namespace EdenFall.Combat
         /// <summary>目前是否持有攻擊權（沒有調度器時恆為 true）。</summary>
         protected bool HasAttackToken => Scheduler == null || Scheduler.HasToken(this);
 
+        /// <summary>目前是否持有困難模式遠程掩護槽。</summary>
+        protected bool HasAssistToken => Scheduler != null && Scheduler.HasAssistToken(this);
+
         /// <summary>申請攻擊權（重複呼叫不會重複排隊）；回傳是否已持有。</summary>
         protected bool RequestAttackToken() => Scheduler == null || Scheduler.RequestToken(this);
+
+        /// <summary>困難模式申請遠程掩護槽（一般模式恆為 false）。</summary>
+        protected bool RequestAssistToken() => Scheduler != null && Scheduler.RequestAssistToken(this);
 
         /// <summary>開始出招前搖時通知調度器（停止「未出招」逾時計時）。</summary>
         protected void NotifyAttackStarted()
@@ -105,13 +115,20 @@ namespace EdenFall.Combat
             Scheduler?.NotifyAttackStarted(this);
         }
 
-        /// <summary>出招結束或被中斷時歸還攻擊權。</summary>
+        /// <summary>出招結束或被中斷時歸還攻擊權與掩護槽。</summary>
         protected void ReleaseAttackToken()
         {
 #if UNITY_EDITOR || DEBUG
             TraceAttackEnded("歸還");
 #endif
             Scheduler?.ReleaseToken(this);
+            Scheduler?.ReleaseAssistToken(this);
+        }
+
+        /// <summary>單獨歸還困難模式遠程掩護槽。</summary>
+        protected void ReleaseAssistToken()
+        {
+            Scheduler?.ReleaseAssistToken(this);
         }
 
 #if UNITY_EDITOR || DEBUG
