@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using EdenFall.Core;
 using UnityEngine;
 
 namespace EdenFall.Combat
@@ -53,6 +54,19 @@ namespace EdenFall.Combat
         /// <summary>淋濕秒數設定值。</summary>
         public float WetDuration => wetDuration;
 
+        /// <summary>目前難度下的有效淋濕秒數（一般 8.0s；困難 7.0s）。</summary>
+        public float EffectiveWetDuration => DifficultyManager.IsHardActive
+            ? Mathf.Min(wetDuration, HardBossRules.HardWetDurationSeconds)
+            : wetDuration;
+
+        /// <summary>判斷指定世界座標是否落在本閥門的潑水範圍內（供困難模式 Boss 水閥門博弈感測）。</summary>
+        public bool ContainsSplashPoint(Vector2 worldPoint)
+        {
+            Vector2 center = SplashCenter;
+            Vector2 half = splashSize * 0.5f;
+            return Mathf.Abs(worldPoint.x - center.x) <= half.x && Mathf.Abs(worldPoint.y - center.y) <= half.y;
+        }
+
         /// <inheritdoc />
         public CombatTeam Team => CombatTeam.Enemy; // 讓玩家的 Hitbox 打得到
         /// <inheritdoc />
@@ -88,7 +102,7 @@ namespace EdenFall.Combat
             if (cooldownCue != null) cooldownCue.SetProgress(CooldownProgress01);
         }
 
-        private float CooldownProgress01 => valveCooldown <= 0f ? 1f : 1f - Mathf.Clamp01(Cooldown.Remaining / valveCooldown);
+        private float CooldownProgress01 => valveCooldown <= 0f ? 1f : 1f - Mathf.Clamp(Cooldown.Remaining / valveCooldown, 0f, 1f);
 
         /// <inheritdoc />
         public bool ReceiveAttack(in AttackInfo info)
@@ -114,6 +128,7 @@ namespace EdenFall.Combat
             var filter = new ContactFilter2D { useTriggers = true, useLayerMask = true, layerMask = enemyLayers };
             int count = Physics2D.OverlapBox(SplashCenter, splashSize, 0f, filter, s_results);
             int wetCount = 0;
+            float appliedWet = EffectiveWetDuration;
             for (int i = 0; i < count; i++)
             {
                 Collider2D hit = s_results[i];
@@ -121,7 +136,7 @@ namespace EdenFall.Combat
                 if (hit == null) continue;
                 Hurtbox2D hurtbox = hit.GetComponent<Hurtbox2D>();
                 if (hurtbox == null || !(hurtbox.Owner is EnemyCombatant enemy) || !_splashed.Add(enemy)) continue;
-                if (enemy.ApplyWet(wetDuration)) wetCount++;
+                if (enemy.ApplyWet(appliedWet)) wetCount++;
             }
 #if UNITY_EDITOR || DEBUG
             Debug.Log($"[WaterValve] {name} 潑水！淋濕 {wetCount} 隻（範圍內敵人 {_splashed.Count}），冷卻 {valveCooldown:F1}s（t={Time.time:F2}）");

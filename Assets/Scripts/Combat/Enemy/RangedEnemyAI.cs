@@ -1,18 +1,21 @@
+using EdenFall.Core;
 using UnityEngine;
 
 namespace EdenFall.Combat
 {
     /// <summary>
-    /// 遠程小怪 AI（docs/02 §4.3）：與玩家保持在偏好距離帶內（太近後退、太遠靠近），
-    /// 輪到攻擊權時前搖並發射一發 <see cref="EnemyProjectile2D"/>，後搖結束歸還攻擊權；
-    /// 前搖與後搖期間若玩家貼近，會邊瞄準邊後退（後退射擊），不會站著讓玩家貼臉。
-    /// 被命中、暈眩或彈反時中斷並歸還攻擊權。
+    /// 遠程小怪 AI（一般模式 3 狀態；困難模式 6 狀態）：
+    /// - 一般模式：保持偏好距離帶，輪到攻擊權時單發水平投射物，玩家貼近時邊退邊射。
+    /// - 困難模式：新增兩連發節奏彈（<c>BurstGap / BurstFire</c>，間隔 0.28s 供高手連彈反）、
+    ///   貼臉緊急後跳＋牽制彈（<c>BackstepHop</c>）、防空微仰角彈道，以及群戰雙軌掩護槽（<see cref="EnemyBrainBase.RequestAssistToken"/>）。
+    /// 純邏輯在 <see cref="HardRangedRules"/>。
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class RangedEnemyAI : EnemyBrainBase
     {
-        private enum Phase { Idle, Startup, Recovery }
+        private enum Phase { Idle, Startup, BurstGap, BurstFire, Recovery, BackstepHop }
 
+        [Header("一般模式基礎參數")]
         [SerializeField, Tooltip("投射物 Prefab。")]
         private EnemyProjectile2D projectilePrefab;
 
@@ -43,14 +46,40 @@ namespace EdenFall.Combat
         [SerializeField, Tooltip("兩次發射之間的最短間隔秒數。")]
         private float fireCooldown = 1.5f;
 
+        [Header("困難模式進階行為（一般模式不啟用）")]
+        [SerializeField, Tooltip("困難模式玩家貼臉觸發緊急後跳的距離（公尺，水平）。")]
+        private float hardBackstepTriggerRange = 2.1f;
+
+        [SerializeField, Tooltip("困難模式緊急後跳持續秒數。")]
+        private float hardBackstepDuration = 0.25f;
+
+        [SerializeField, Tooltip("困難模式緊急後跳速度倍率（相對 moveSpeed）。")]
+        private float hardBackstepSpeedMultiplier = 2.6f;
+
+        [SerializeField, Tooltip("困難模式緊急後跳冷卻秒數（避免無限放風箏）。")]
+        private float hardBackstepCooldown = 4.5f;
+
+        [SerializeField, Tooltip("困難模式防空彈道觸發高度差（玩家 Y − 自己 Y 達此值則仰角射擊）。")]
+        private float hardAntiAirThresholdY = 0.85f;
+
+        [SerializeField, Tooltip("困難模式防空微仰角（度）。")]
+        private float hardAntiAirAngleDeg = 14f;
+
         private Phase _phase = Phase.Idle;
         private float _phaseTime;
         private float _cooldownLeft;
+        private float _backstepCooldownLeft;
+        private int _shotTurnCount;
+        private int _totalShotsFired;
+        private int _shotsRemainingInTurn;
+        private bool _usingAssistToken;
+        private int _backstepDirection = -1;
 
         /// <inheritdoc />
         protected override void Think(float dt)
         {
             if (_cooldownLeft > 0f) _cooldownLeft -= dt;
+            if (_backstepCooldownLeft > 0f) _backstepCooldownLeft -= dt;
             if (!Self.CanAct || Target == null) return;
 
             _phaseTime += dt;
@@ -65,9 +94,33 @@ namespace EdenFall.Combat
                     BackOffWhileFiring();
                     if (_phaseTime >= fireStartup * Self.StartupTimeScale) // 淋濕時前搖變慢
                     {
-                        Fire();
-                        EnterPhase(Phase.Recovery);
+                        Fire(allowAngled: true);
+                        _shotsRemainingInTurn--;
+                        if (_shotsRemainingInTurn > 0)
+                        {
+                            EnterPhase(Phase.BurstGap);
+                        }
+                        else
+                        {
+                            EnterPhase(Phase.Recovery);
+                        }
                     }
+                    break;
+
+                case Phase.BurstGap:
+                    FaceTarget();
+                    BackOffWhileFiring();
+                    if (_phaseTime >= HardRangedRules.BurstGapSeconds * Self.StartupTimeScale)
+                    {
+                        EnterPhase(Phase.BurstFire);
+                    }
+                    break;
+
+                case Phase.BurstFire:
+                    FaceTarget();
+                    Fire(allowAngled: false);
+                    _shotsRemainingInTurn = 0;
+                    EnterPhase(Phase.Recovery);
                     break;
 
                 case Phase.Recovery:
@@ -75,8 +128,21 @@ namespace EdenFall.Combat
                     BackOffWhileFiring();
                     if (_phaseTime >= fireRecovery)
                     {
-                        _cooldownLeft = fireCooldown;
-                        ReleaseAttackToken();
+                        if (!_usingAssistToken) _shotTurnCount++;
+                        _cooldownLeft = IsHardMode ? fireCooldown * 0.85f : fireCooldown;
+                        ReleaseTokensForCurrentTurn();
+                        EnterPhase(Phase.Idle);
+                    }
+                    break;
+
+                case Phase.BackstepHop:
+                    Self.Move(_backstepDirection * moveSpeed * hardBackstepSpeedMultiplier);
+                    if (_phaseTime >= hardBackstepDuration)
+                    {
+                        Self.Move(0f);
+                        FaceTarget();
+                        Fire(allowAngled: false);
+                        _backstepCooldownLeft = hardBackstepCooldown;
                         EnterPhase(Phase.Idle);
                     }
                     break;
@@ -89,13 +155,37 @@ namespace EdenFall.Combat
             float dx = DeltaXToTarget;
             float distance = Mathf.Abs(dx);
 
-            bool myTurn = _cooldownLeft <= 0f && RequestAttackToken();
-            if (myTurn && distance <= preferredMaxRange)
+            // 困難模式：玩家貼臉時快速後跳拉開距離並丟一發牽制彈（冷卻控管不無限風箏）
+            if (HardRangedRules.ShouldBackstepHop(IsHardMode, distance, hardBackstepTriggerRange, _backstepCooldownLeft <= 0f))
             {
-                NotifyAttackStarted();
-                EnterPhase(Phase.Startup);
-                BackOffWhileFiring();
+                _backstepDirection = dx >= 0f ? -1 : 1;
+                BattleEvents.RaiseEnemyCue(EnemyCueEvent.HardRangedBurst);
+                EnterPhase(Phase.BackstepHop);
                 return;
+            }
+
+            if (_cooldownLeft <= 0f && distance <= preferredMaxRange)
+            {
+                // 優先申請主攻擊權；困難模式若別人持主權，可申請錯開至少 0.45s 的遠程掩護槽
+                if (RequestAttackToken())
+                {
+                    _usingAssistToken = false;
+                    _shotsRemainingInTurn = HardRangedRules.ShotCountForTurn(IsHardMode, _shotTurnCount);
+                    if (_shotsRemainingInTurn > 1) BattleEvents.RaiseEnemyCue(EnemyCueEvent.HardRangedBurst);
+                    NotifyAttackStarted();
+                    EnterPhase(Phase.Startup);
+                    BackOffWhileFiring();
+                    return;
+                }
+                if (IsHardMode && RequestAssistToken())
+                {
+                    _usingAssistToken = true;
+                    _shotsRemainingInTurn = 1; // 掩護槽固定單發，確保群戰公平可彈反
+                    BattleEvents.RaiseEnemyCue(EnemyCueEvent.HardRangedBurst);
+                    EnterPhase(Phase.Startup);
+                    BackOffWhileFiring();
+                    return;
+                }
             }
 
             if (distance < preferredMinRange) Self.Move(-Mathf.Sign(dx) * moveSpeed);
@@ -111,7 +201,7 @@ namespace EdenFall.Combat
             else Self.Move(0f);
         }
 
-        private void Fire()
+        private void Fire(bool allowAngled)
         {
             if (projectilePrefab == null || Self.Data == null)
             {
@@ -122,8 +212,22 @@ namespace EdenFall.Combat
             }
             int facing = Self.Facing;
             Vector3 origin = transform.position + new Vector3(muzzleOffset.x * facing, muzzleOffset.y, 0f);
+            float deltaY = Target != null ? Target.position.y - transform.position.y : 0f;
+            float angleDeg = allowAngled
+                ? HardRangedRules.ComputeShotAngleDeg(IsHardMode, deltaY, _totalShotsFired, hardAntiAirThresholdY, hardAntiAirAngleDeg)
+                : 0f;
+            float rad = angleDeg * Mathf.Deg2Rad;
+            Vector2 heading = new Vector2(Mathf.Cos(rad) * facing, Mathf.Sin(rad));
             EnemyProjectile2D projectile = Instantiate(projectilePrefab, origin, Quaternion.identity, transform.parent);
-            projectile.Launch(CombatDamageCalculator.MoveAttack(Self.Data.Attack, damageMultiplier), facing);
+            projectile.Launch(CalculateMoveAttack(damageMultiplier), heading);
+            _totalShotsFired++;
+        }
+
+        private void ReleaseTokensForCurrentTurn()
+        {
+            if (_usingAssistToken) ReleaseAssistToken();
+            else ReleaseAttackToken();
+            _usingAssistToken = false;
         }
 
         private void EnterPhase(Phase phase)
@@ -135,7 +239,12 @@ namespace EdenFall.Combat
         /// <inheritdoc />
         protected override void OnInterrupted()
         {
-            if (_phase == Phase.Startup) _cooldownLeft = Mathf.Max(_cooldownLeft, fireCooldown * 0.5f);
+            if (_phase == Phase.Startup || _phase == Phase.BurstGap || _phase == Phase.BurstFire)
+            {
+                _cooldownLeft = Mathf.Max(_cooldownLeft, fireCooldown * 0.5f);
+            }
+            _shotsRemainingInTurn = 0;
+            _usingAssistToken = false;
             EnterPhase(Phase.Idle);
         }
 

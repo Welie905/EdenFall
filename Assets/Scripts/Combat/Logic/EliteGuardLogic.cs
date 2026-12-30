@@ -39,6 +39,14 @@ namespace EdenFall.Combat
         /// </summary>
         public bool Tick(float deltaTime, float deltaXToTarget)
         {
+            return Tick(deltaTime, deltaXToTarget, 1f);
+        }
+
+        /// <summary>
+        /// 含難度轉身延遲倍率的推進（一般 1.0；困難 0.65，縮短繞背窗口但仍保留操作空間）。
+        /// </summary>
+        public bool Tick(float deltaTime, float deltaXToTarget, float turnDelayScale)
+        {
             int desired = DesiredFacing(deltaXToTarget);
             if (desired == Facing)
             {
@@ -46,8 +54,9 @@ namespace EdenFall.Combat
                 return false;
             }
 
+            float effectiveDelay = TurnDelay * Math.Max(0.1f, turnDelayScale);
             _pending += Math.Max(0f, deltaTime);
-            if (_pending + 0.00001f < TurnDelay) return false;
+            if (_pending + 0.00001f < effectiveDelay) return false;
             Facing = desired;
             _pending = 0f;
             return true;
@@ -117,6 +126,14 @@ namespace EdenFall.Combat
         public void Break()
         {
             Broken = true;
+        }
+
+        /// <summary>強制收盾指定秒數（困難模式：玩家完美彈反盾擊時震開正面破甲窗口）。</summary>
+        public void ForceOpen(float openSeconds)
+        {
+            if (Broken || openSeconds <= 0f) return;
+            _attacking = false;
+            _raiseLeft = Math.Max(_raiseLeft, openSeconds);
         }
 
         /// <summary>推進一幀；暈眩結束後同樣要等 <see cref="RaiseDelay"/> 才舉盾。</summary>

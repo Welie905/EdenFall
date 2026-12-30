@@ -232,6 +232,7 @@ namespace EdenFall.Combat
 
         private void Update()
         {
+            _scheduler.SetHardMode(DifficultyManager.IsHardActive);
             _scheduler.Tick(Time.deltaTime);
             PublishTokenHolder();
             if (_pendingDelay < 0f) return;

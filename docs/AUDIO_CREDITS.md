@@ -56,3 +56,22 @@
 | SFX_Explore_Throw.mp3 | SFX_Explore_Throw | whoosh-golf-club（高爾夫揮桿弧線） | https://sound-effects.casper.tw/audio/whoosh-golf-club.049db12b.mp3 |
 | SFX_Explore_ThrowImpact.mp3 | SFX_Explore_ThrowImpact | cartoon-bat-swat-boing（卡通球棒打擊聲） | https://sound-effects.casper.tw/audio/cartoon-bat-swat-boing.db191e4c.mp3 |
 | SFX_Explore_Portal.mp3 | SFX_Explore_Portal | fantasy-teleport-flash（閃光傳送） | https://sound-effects.casper.tw/audio/fantasy-teleport-flash.262f4e48.mp3 |
+
+## 來源二：earshot 本地生成（公有領域錄音合成）
+
+- 工具：earshot CLI（`earshot make --spec`），本地運算生成，由公有領域（Public Domain）錄音模型重新生成新版本。
+- 授權摘要：可免費使用於個人與商業專案，無須強制標示出處。
+- 匯入設定：Force To Mono、Decompress On Load。
+
+### 第三批：困難模式戰鬥警示、獎賞與補給點耗盡音效（2026-12-30 生成）
+
+| 專案檔名（`Assets/Art/Audio/SFX/`） | 使用的 SoundCue（`Assets/Data/Audio/`） | earshot 設計 ID | 用途 |
+|---|---|---|---|
+| SFX_Hard_ComboTelegraph.wav | SFX_Hard_ComboTelegraph | `shine/blade` | 近戰二段變招／墊步反制、精英回馬槍／狂暴斬、Boss 延遲二連拍警示 |
+| SFX_Hard_RangedBurst.wav | SFX_Hard_RangedBurst | `switch/small`（2 連擊） | 遠程小怪兩連發節奏彈／後跳射擊／掩護射擊警示 |
+| SFX_Hard_ShieldBash.wav | SFX_Hard_ShieldBash | `shield/block` | 精英舉盾反擊金屬震響 |
+| SFX_Hard_DoubleDash.wav | SFX_Hard_DoubleDash | `warning/knock` | 精英半血折返二段紅光衝刺警示 |
+| SFX_Hard_BossComboRed.wav | SFX_Hard_BossComboRed | `gong/hit` | 汽水怪 Boss 紅光衝撞接氣泡爆裂連攜警報 |
+| SFX_Hard_BossOverpressure.wav | SFX_Hard_BossOverpressure | `steam_engine/chuff` | 汽水怪 Boss 殘血 25% 過壓蒸氣短咆哮 |
+| SFX_Hard_WetExtended.wav | SFX_Hard_WetExtended | `splash/plunge` | 困難模式完美格擋／反彈噴吐命中延長淋濕獎賞 |
+| SFX_Explore_RefillDepleted.wav | SFX_Explore_RefillDepleted | `error/knock` | 困難模式互動已耗盡補給點提示 |

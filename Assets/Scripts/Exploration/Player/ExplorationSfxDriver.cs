@@ -44,6 +44,9 @@ namespace EdenFall.Exploration
         [SerializeField, Tooltip("使用補充點（廢品堆、補給點）時。")]
         private SoundCue refillCue;
 
+        [SerializeField, Tooltip("困難模式嘗試使用已耗盡補給點時（留空則靜音）。")]
+        private SoundCue refillDepletedCue;
+
         [SerializeField, Tooltip("投擲物擲出時。")]
         private SoundCue throwCue;
 
@@ -82,6 +85,7 @@ namespace EdenFall.Exploration
         {
             PickupItem.PickedUp += HandlePickedUp;
             RefillPoint.Refilled += HandleRefilled;
+            RefillPoint.RefillDepleted += HandleRefillDepleted;
             Portal.TransitionStarted += HandlePortalTransitionStarted;
         }
 
@@ -89,6 +93,7 @@ namespace EdenFall.Exploration
         {
             PickupItem.PickedUp -= HandlePickedUp;
             RefillPoint.Refilled -= HandleRefilled;
+            RefillPoint.RefillDepleted -= HandleRefillDepleted;
             Portal.TransitionStarted -= HandlePortalTransitionStarted;
         }
 
@@ -144,6 +149,8 @@ namespace EdenFall.Exploration
         private void HandlePickedUp(Vector3 position) => Play(pickupCue, position);
 
         private void HandleRefilled(Vector3 position) => Play(refillCue, position);
+
+        private void HandleRefillDepleted(Vector3 position) => Play(refillDepletedCue, position);
 
         private void HandlePortalTransitionStarted(Vector3 position) => Play(portalCue, position);
 

@@ -4,8 +4,13 @@
     "references": [
         "EdenFall.Core",
         "EdenFall.Exploration",
+        "EdenFall.Combat",
+        "EdenFall.UI",
         "Unity.RenderPipelines.Universal.Runtime",
-        "Unity.TextMeshPro"
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "UnityEditor.TestRunner",
+        "UnityEngine.TestRunner"
     ],
     "includePlatforms": [
         "Editor"
