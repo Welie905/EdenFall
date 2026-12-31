@@ -35,6 +35,9 @@ namespace EdenFall.Exploration
         [SerializeField, Tooltip("困難模式耗盡後互動顯示的訊息。")]
         private string depletedMessage = "此補給點已耗盡（困難模式僅限使用一次）";
 
+        [SerializeField, Tooltip("困難模式全滿時互動顯示的訊息（不消耗次數）。")]
+        private string alreadyFullMessage = "目前全滿，不需要補給";
+
         [SerializeField, Tooltip("耗盡時改為變暗的視覺物件（可留空：自動取自身第一個 Renderer 調整顏色）。")]
         private GameObject activeVisual;
 
@@ -167,6 +170,11 @@ namespace EdenFall.Exploration
         {
             if (singleUseInHardMode && CoreServices.TryGet(out DifficultyManager difficulty) && difficulty.IsHard)
             {
+                if (!IsDepleted && !HasSomethingToRefill())
+                {
+                    Notify(alreadyFullMessage);
+                    return;
+                }
                 if (!difficulty.RefillLimits.TryConsume(RefillId, difficulty.Current))
                 {
                     Notify(depletedMessage);
@@ -185,6 +193,16 @@ namespace EdenFall.Exploration
             Notify(message);
             Refilled?.Invoke(transform.position);
             RefreshVisuals();
+        }
+
+        private bool HasSomethingToRefill()
+        {
+            bool hpFull = !CoreServices.TryGet(out PlayerStats stats) || stats.IsFullHp;
+            bool hasInventory = CoreServices.TryGet(out InventoryManager inventory);
+            return RefillLimitTracker.WouldRefill(
+                restoreHp, hpFull,
+                refillPotions, !hasInventory || inventory.Potions >= inventory.MaxPotions,
+                refillThrowables, !hasInventory || inventory.Throwables >= inventory.MaxThrowables);
         }
 
         private void RefreshVisuals()

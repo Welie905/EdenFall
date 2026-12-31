@@ -4,17 +4,12 @@ using UnityEngine;
 namespace EdenFall.Combat
 {
     /// <summary>
-    /// 精英敵人 AI（反叛幫組長、SC006 精英共用；一般模式 7 狀態；困難模式 11 狀態）：
-    /// - 一般模式：正面舉盾、轉身延遲繞背、一般斬擊與紅光衝刺。
-    /// - 困難模式新增：
-    ///   1) 舉盾反擊（<c>ShieldBashStartup / ShieldBashActive</c>）：正面硬砍或蓄力撞盾即反擊，完美彈反反破出 0.8s 正面收盾窗口；
-    ///   2) 受壓回馬槍（<c>TurnBackhandStartup</c>）：轉身延遲 0.65 倍，每第 2 次繞背帶橫掃反擊；
-    ///   3) 半血二段折返紅光衝刺（<c>DoubleDashTelegraph</c>）：HP ≤ 50% 衝過玩家後紅光二閃折返再衝；
-    ///   4) 破甲狂暴（<c>ArmorBrokenFrenzy</c>）：破甲後改採二連斬、攻擊間隔縮短 25%。
-    /// 純邏輯在 <see cref="EliteTurnTracker"/>、<see cref="EliteShieldLogic"/>、<see cref="EliteMoveSelector"/>、<see cref="HardEliteCounterTracker"/>。
+    /// 精英敵人 AI（反叛幫組長、SC006 精英共用）。本檔是一般模式：正面舉盾、轉身延遲繞背、一般斬擊與紅光衝刺。
+    /// 困難模式改由 <c>EliteEnemyAI.Duel.cs</c> 的戰鬥大腦接手；暫停選單切換難度時，等目前這招結束才換手。
+    /// 純邏輯在 <see cref="EliteTurnTracker"/>、<see cref="EliteShieldLogic"/>、<see cref="EliteMoveSelector"/>。
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class EliteEnemyAI : EnemyBrainBase
+    public sealed partial class EliteEnemyAI : DuelistBrain
     {
         private enum Phase
         {
@@ -25,10 +20,6 @@ namespace EdenFall.Combat
             DashTelegraph,
             DashActive,
             DashRecovery,
-            ShieldBashStartup,
-            ShieldBashActive,
-            TurnBackhandStartup,
-            DoubleDashTelegraph,
         }
 
         [Header("參照")]
@@ -84,7 +75,7 @@ namespace EdenFall.Combat
         private float attackCooldown = 1.0f;
 
         [Header("紅光衝刺（不可格擋）")]
-        [SerializeField, Tooltip("衝刺 Atk 倍率（一般模式 1.0；困難模式套用 HardEliteRules.HardDashDamageMultiplier）。")]
+        [SerializeField, Tooltip("衝刺 Atk 倍率。")]
         private float dashDamageMultiplier = 1f;
 
         [SerializeField, Tooltip("紅光預警秒數（站定閃爍，之後衝出）。")]
@@ -111,38 +102,14 @@ namespace EdenFall.Combat
         [SerializeField, Tooltip("連續斬擊幾次後，即使距離近也改用紅光衝刺（0 = 只在遠距離衝刺）。")]
         private int slashesBeforeDash = 2;
 
-        [Header("困難模式進階招式（一般模式不啟用）")]
-        [SerializeField, Tooltip("困難模式舉盾反擊前搖秒數（可完美格擋；彈反成功會震開 0.8s 收盾破綻）。")]
-        private float hardShieldBashStartup = 0.32f;
-
-        [SerializeField, Tooltip("困難模式舉盾反擊 Atk 倍率。")]
-        private float hardShieldBashMultiplier = 0.9f;
-
-        [SerializeField, Tooltip("困難模式舉盾反擊冷卻秒數。")]
-        private float hardShieldBashCooldown = 3.0f;
-
-        [SerializeField, Tooltip("困難模式受壓回馬槍前搖秒數（可格擋）。")]
-        private float hardBackhandStartup = 0.38f;
-
-        [SerializeField, Tooltip("困難模式半血二段折返衝刺的二閃預警秒數。")]
-        private float hardDoubleDashTelegraph = 0.55f;
-
-        [SerializeField, Tooltip("困難模式破甲狂暴二連斬第二段前搖秒數。")]
-        private float hardFrenzySecondSlashStartup = 0.34f;
-
         private EliteTurnTracker _turn;
         private EliteShieldLogic _shield;
-        private HardEliteCounterTracker _counter;
         private Phase _phase = Phase.Idle;
         private float _phaseTime;
         private float _attackCooldownLeft;
         private float _dashCooldownLeft;
-        private float _shieldBashCooldownLeft;
         private int _slashesSinceDash;
         private bool _shieldShown;
-        private bool _frenzySecondSlashActive;
-        private bool _doubleDashSecondLeg;
-        private bool _inShieldBash;
 
         /// <inheritdoc />
         protected override void Awake()
@@ -150,54 +117,24 @@ namespace EdenFall.Combat
             base.Awake();
             _turn = new EliteTurnTracker(turnDelay, turnDeadZone, Self.Facing);
             _shield = new EliteShieldLogic(shieldRaiseDelay);
-            _counter = new HardEliteCounterTracker();
+            AwakeDuel();
             // 只設定判定值；提示（Cue）可能尚未 Awake，留到第一個 LateUpdate 才同步顯示。
             Self.ShieldRaised = _shield.Raised;
-            Self.HitReceived += HandleHitReceived;
-            Self.Parried += HandleParried;
         }
 
         /// <inheritdoc />
         protected override void OnDestroy()
         {
-            if (Self != null)
-            {
-                Self.HitReceived -= HandleHitReceived;
-                Self.Parried -= HandleParried;
-            }
+            DestroyDuel();
             base.OnDestroy();
         }
 
         // 舉盾狀態不受開戰延遲影響，每幀同步到 EnemyCombatant（命中判定讀這個值）。
         private void LateUpdate()
         {
-            if (Self.ArmorBroken && !_shield.Broken)
-            {
-                _shield.Break();
-                _counter.Reset();
-            }
+            if (Self.ArmorBroken && !_shield.Broken) _shield.Break();
             _shield.Tick(Time.deltaTime, Self.IsStunned || !Self.IsAlive);
             ApplyShield();
-        }
-
-        private void HandleHitReceived(bool fromBehind, bool blockedHeavyByShield, bool _)
-        {
-            if (!IsHardMode || _shield.Broken) return;
-            _counter.RecordHit(true, fromBehind, _shield.Raised, blockedHeavyByShield);
-        }
-
-        private void HandleParried(ICombatant _)
-        {
-            if (!IsHardMode) return;
-            // 完美格擋精英的舉盾反擊 → 震開盾牌 0.8s，創造高回報正面破甲窗口！
-            if (_inShieldBash && !_shield.Broken)
-            {
-                _shield.ForceOpen(HardEliteRules.ParriedShieldBashOpenSeconds);
-                ApplyShield();
-#if UNITY_EDITOR || DEBUG
-                Debug.Log($"[EliteEnemyAI] {name} 舉盾反擊遭完美彈反！強制收盾 {HardEliteRules.ParriedShieldBashOpenSeconds:F1}s");
-#endif
-            }
         }
 
         /// <inheritdoc />
@@ -205,9 +142,13 @@ namespace EdenFall.Combat
         {
             if (_attackCooldownLeft > 0f) _attackCooldownLeft -= dt;
             if (_dashCooldownLeft > 0f) _dashCooldownLeft -= dt;
-            if (_shieldBashCooldownLeft > 0f) _shieldBashCooldownLeft -= dt;
             // 生成端可能直接設定面向（BattleTransitionManager 開場面向玩家），以本體為準。
             if (_turn.Facing != Self.Facing) _turn.SnapTo(Self.Facing);
+            if (Dueling || (IsHardMode && _phase == Phase.Idle))
+            {
+                ThinkDuel(dt);
+                return;
+            }
             if (!Self.CanAct || Target == null) return;
 
             _phaseTime += dt;
@@ -219,8 +160,7 @@ namespace EdenFall.Combat
 
                 case Phase.SlashStartup:
                     Self.Move(0f);
-                    float currentSlashStartup = _frenzySecondSlashActive ? hardFrenzySecondSlashStartup : slashStartup;
-                    if (_phaseTime >= currentSlashStartup)
+                    if (_phaseTime >= slashStartup)
                     {
                         EnterPhase(Phase.SlashActive);
                         ActivateHitbox(slashHitbox, slashDamageMultiplier, false);
@@ -231,18 +171,7 @@ namespace EdenFall.Combat
                     if (_phaseTime >= slashActive)
                     {
                         if (slashHitbox != null) slashHitbox.Deactivate();
-                        float dist = Mathf.Abs(DeltaXToTarget);
-                        if (HardEliteRules.ShouldChainFrenzySlash(IsHardMode, Self.ArmorBroken, _frenzySecondSlashActive, dist, slashRange))
-                        {
-                            FaceTarget();
-                            _frenzySecondSlashActive = true;
-                            BattleEvents.RaiseEnemyCue(EnemyCueEvent.HardComboTelegraph);
-                            EnterPhase(Phase.SlashStartup);
-                        }
-                        else
-                        {
-                            EnterPhase(Phase.SlashRecovery);
-                        }
+                        EnterPhase(Phase.SlashRecovery);
                     }
                     break;
 
@@ -250,58 +179,16 @@ namespace EdenFall.Combat
                     if (_phaseTime >= slashRecovery)
                     {
                         _slashesSinceDash++;
-                        _frenzySecondSlashActive = false;
                         FinishAttack();
-                    }
-                    break;
-
-                case Phase.ShieldBashStartup:
-                    Self.Move(0f);
-                    if (_phaseTime >= hardShieldBashStartup)
-                    {
-                        EnterPhase(Phase.ShieldBashActive);
-                        ActivateHitbox(slashHitbox, hardShieldBashMultiplier, false);
-                    }
-                    break;
-
-                case Phase.ShieldBashActive:
-                    if (_phaseTime >= slashActive)
-                    {
-                        if (slashHitbox != null) slashHitbox.Deactivate();
-                        _inShieldBash = false;
-                        _shieldBashCooldownLeft = hardShieldBashCooldown;
-                        EnterPhase(Phase.SlashRecovery);
-                    }
-                    break;
-
-                case Phase.TurnBackhandStartup:
-                    Self.Move(0f);
-                    if (_phaseTime >= hardBackhandStartup)
-                    {
-                        EnterPhase(Phase.SlashActive);
-                        ActivateHitbox(slashHitbox, slashDamageMultiplier, false);
                     }
                     break;
 
                 case Phase.DashTelegraph:
                     Self.Move(0f);
-                    float effectiveDashTelegraph = IsHardMode
-                        ? dashTelegraphDuration * HardEliteRules.DashTelegraphScale
-                        : dashTelegraphDuration;
-                    if (_phaseTime >= effectiveDashTelegraph)
+                    if (_phaseTime >= dashTelegraphDuration)
                     {
                         EnterPhase(Phase.DashActive);
-                        float dashMult = IsHardMode ? HardEliteRules.HardDashDamageMultiplier : dashDamageMultiplier;
-                        ActivateHitbox(dashHitbox, dashMult, true);
-                    }
-                    break;
-
-                case Phase.DoubleDashTelegraph:
-                    Self.Move(0f);
-                    if (_phaseTime >= hardDoubleDashTelegraph)
-                    {
-                        EnterPhase(Phase.DashActive);
-                        ActivateHitbox(dashHitbox, HardEliteRules.HardDashDamageMultiplier, true);
+                        ActivateHitbox(dashHitbox, dashDamageMultiplier, true);
                     }
                     break;
 
@@ -312,24 +199,7 @@ namespace EdenFall.Combat
                         Self.Move(0f);
                         if (dashHitbox != null) dashHitbox.Deactivate();
                         if (telegraph != null) telegraph.End();
-
-                        int maxHp = Self.Data != null ? Self.Data.MaxHp : 0;
-                        if (!_doubleDashSecondLeg && HardEliteRules.ShouldDoubleDash(IsHardMode, Self.Hp, maxHp))
-                        {
-                            _doubleDashSecondLeg = true;
-                            FaceTarget();
-                            _turn.SnapTo(Self.Facing);
-                            if (telegraph != null) telegraph.Begin(hardDoubleDashTelegraph);
-                            BattleEvents.RaiseEnemyCue(EnemyCueEvent.HardDoubleDash);
-                            EnterPhase(Phase.DoubleDashTelegraph);
-#if UNITY_EDITOR || DEBUG
-                            Debug.Log($"[EliteEnemyAI] {name} 半血折返二段紅光衝刺！（t={Time.time:F2}）");
-#endif
-                        }
-                        else
-                        {
-                            EnterPhase(Phase.DashRecovery);
-                        }
+                        EnterPhase(Phase.DashRecovery);
                     }
                     break;
 
@@ -338,7 +208,6 @@ namespace EdenFall.Combat
                     if (_phaseTime >= dashRecovery)
                     {
                         _slashesSinceDash = 0;
-                        _doubleDashSecondLeg = false;
                         _dashCooldownLeft = dashCooldown;
                         FinishAttack();
                     }
@@ -353,33 +222,12 @@ namespace EdenFall.Combat
             float dx = DeltaXToTarget;
             float distance = Mathf.Abs(dx);
 
-            // 困難模式：舉盾扛下蓄力或連扛 3 刀 → 優先發動盾擊反擊（不需等到一般冷卻結束）
-            if (distance <= slashRange * 1.15f && _counter.TryConsumeShieldBash(IsHardMode, _shield.Raised, _shieldBashCooldownLeft <= 0f))
-            {
-                FaceTarget();
-                _turn.SnapTo(Self.Facing);
-                _inShieldBash = true;
-                Self.Move(0f);
-                BattleEvents.RaiseEnemyCue(EnemyCueEvent.HardShieldBash);
-                BeginAttack(Phase.ShieldBashStartup);
-                return;
-            }
-
-            float turnScale = IsHardMode ? HardEliteRules.TurnDelayScale : 1f;
-            if (_turn.Tick(dt, dx, turnScale))
+            if (_turn.Tick(dt, dx))
             {
                 Self.SetFacing(_turn.Facing);
 #if UNITY_EDITOR || DEBUG
                 Debug.Log($"[EliteEnemyAI] {name} 轉身完成 → 面向 {(_turn.Facing > 0 ? "右" : "左")}（t={Time.time:F2}）");
 #endif
-                // 困難模式：每第 2 次被繞背轉身完成時帶出一記可格擋的「受壓回馬槍」
-                if (distance <= slashRange * 1.3f && _counter.RecordFlankTurnAndShouldBackhand(IsHardMode, Self.ArmorBroken))
-                {
-                    Self.Move(0f);
-                    BattleEvents.RaiseEnemyCue(EnemyCueEvent.HardComboTelegraph);
-                    BeginAttack(Phase.TurnBackhandStartup);
-                    return;
-                }
             }
             // 目標在背後：轉身前站定，不出招也不倒退走（繞背窗口）。
             if (_turn.IsTurning)
@@ -397,17 +245,14 @@ namespace EdenFall.Combat
                 {
                     case EliteMove.Slash:
                         Self.Move(0f);
-                        _frenzySecondSlashActive = false;
                         BeginAttack(Phase.SlashStartup);
                         break;
                     case EliteMove.RedDash:
                         Self.Move(0f);
-                        _doubleDashSecondLeg = false;
                         BeginAttack(Phase.DashTelegraph);
-                        float teleDur = IsHardMode ? dashTelegraphDuration * HardEliteRules.DashTelegraphScale : dashTelegraphDuration;
-                        if (telegraph != null) telegraph.Begin(teleDur);
+                        if (telegraph != null) telegraph.Begin(dashTelegraphDuration);
 #if UNITY_EDITOR || DEBUG
-                        Debug.Log($"[EliteEnemyAI] {name} 紅光衝刺預警（{teleDur:F2}s，不可格擋）");
+                        Debug.Log($"[EliteEnemyAI] {name} 紅光衝刺預警（{dashTelegraphDuration:F1}s，不可格擋）");
 #endif
                         break;
                     default:
@@ -435,9 +280,7 @@ namespace EdenFall.Combat
 
         private void FinishAttack()
         {
-            float cdScale = IsHardMode && Self.ArmorBroken ? HardEliteRules.BrokenFrenzyCooldownScale : 1f;
-            _attackCooldownLeft = attackCooldown * cdScale;
-            _inShieldBash = false;
+            _attackCooldownLeft = attackCooldown;
             _shield.EndAttack();
             ReleaseAttackToken();
             EnterPhase(Phase.Idle);
@@ -472,18 +315,17 @@ namespace EdenFall.Combat
             if (slashHitbox != null) slashHitbox.Deactivate();
             if (dashHitbox != null) dashHitbox.Deactivate();
             if (telegraph != null) telegraph.End(true);
+            if (Dueling)
+            {
+                InterruptDuel();
+                return;
+            }
             if (_phase != Phase.Idle)
             {
                 _shield.EndAttack();
                 _attackCooldownLeft = Mathf.Max(_attackCooldownLeft, attackCooldown * 0.5f);
-                if (_phase == Phase.DashTelegraph || _phase == Phase.DoubleDashTelegraph || _phase == Phase.DashActive)
-                {
-                    _dashCooldownLeft = Mathf.Max(_dashCooldownLeft, dashCooldown * 0.5f);
-                }
+                if (_phase == Phase.DashTelegraph || _phase == Phase.DashActive) _dashCooldownLeft = Mathf.Max(_dashCooldownLeft, dashCooldown * 0.5f);
             }
-            _inShieldBash = false;
-            _frenzySecondSlashActive = false;
-            _doubleDashSecondLeg = false;
             EnterPhase(Phase.Idle);
         }
 

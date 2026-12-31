@@ -143,6 +143,8 @@ namespace EdenFall.Combat
         public bool IsBlockStunned => State == PlayerCombatState.Blocking && _blockStunned;
         /// <summary>閃避冷卻剩餘秒數。</summary>
         public float DodgeCooldownLeft => _dodgeCooldownLeft;
+        /// <summary>完美格擋後的反擊窗口內可否立刻再格擋（困難模式開啟，讓連段可以一下一下彈開）。</summary>
+        public bool AllowChainParry { get; set; }
         /// <summary>是否已戰敗。</summary>
         public bool IsDead => State == PlayerCombatState.Dead;
 
@@ -490,7 +492,9 @@ namespace EdenFall.Combat
                         StartAttack(PlayerAttackKind.Light);
                         return true;
                     }
-                    return command == CombatCommand.Block; // 格擋：不可（丟棄）；其他進緩衝
+                    if (command != CombatCommand.Block) return false;
+                    if (AllowChainParry && _blockHeld) StartBlock(); // 一般模式不可（丟棄）
+                    return true;
 
                 case PlayerCombatState.AttackStartup:
                 case PlayerCombatState.AttackActive:

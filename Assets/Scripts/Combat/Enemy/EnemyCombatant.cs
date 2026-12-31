@@ -33,12 +33,22 @@ namespace EdenFall.Combat
         [SerializeField, Tooltip("淋濕時的攻擊前搖動畫速率（docs/02 §5.1：0.75；前搖時間 = 原時間 ÷ 速率）。")]
         private float wetStartupRate = 0.75f;
 
+        [SerializeField, Tooltip("穿身期間不碰撞的圖層（困難模式包夾時穿過玩家與隊友；預設 Player2D＋Enemy2D）。")]
+        private LayerMask passThroughLayers = (1 << 11) | (1 << 12);
+
+        private static readonly Collider2D[] s_overlaps = new Collider2D[8];
+
         private Rigidbody2D _rb;
+        private Collider2D _body;
+        private bool _passThroughWanted;
+        private bool _passingThrough;
         private Collider2D[] _colliders;
         private float _stunLeft;
         private float _hitstunLeft;
         private float _knockbackLeft;
         private float _knockbackSpeed;
+        private float _evadeLeft;
+        private float _evadeSpeed;
         private WetStatus _wet;
 
         // HUD 用的敵人編號來源；Domain Reload 關閉，於 SubsystemRegistration 歸零。
@@ -56,8 +66,8 @@ namespace EdenFall.Combat
         /// <summary>淋濕狀態改變時觸發（true = 開始淋濕、false = 變乾）。重觸發重置倒數不會再次觸發。</summary>
         public event Action<bool> WetChanged;
 
-        /// <summary>存活受擊時觸發（是否來自背後, 是否被正面舉盾擋下蓄力, 是否為反彈投射物命中）。供高階 AI 讀招反制與獎賞。</summary>
-        public event Action<bool, bool, bool> HitReceived;
+        /// <summary>存活受擊時觸發，供高階 AI 讀招反制與獎賞。</summary>
+        public event Action<EnemyHitReport> HitReceived;
 
         /// <summary>被玩家完美格擋彈反時觸發。</summary>
         public event Action<ICombatant> Parried;
@@ -76,6 +86,16 @@ namespace EdenFall.Combat
         public bool IsInHitstun => _hitstunLeft > 0f;
         /// <summary>是否被擊退中。</summary>
         public bool IsKnockedBack => _knockbackLeft > 0f;
+        /// <summary>出招中不被一般命中打斷（困難模式 AI 設定；暈眩仍有效）。預設 false。</summary>
+        public bool ResistsFlinch { get; set; }
+        /// <summary>正面普攻的傷害倍率（困難模式 AI 舉盾格擋時調低）。預設 1 = 不格擋。</summary>
+        public float FrontGuardScale { get; set; } = 1f;
+        /// <summary>這次攻擊被完美格擋時是否硬直；連段中間的攻擊設為 false。預設 true。</summary>
+        public bool ParryStaggers { get; set; } = true;
+        /// <summary>是否閃避中（無敵、穿身）。</summary>
+        public bool IsEvading => _evadeLeft > 0f;
+        /// <summary>翻轉面向的視覺子物件。</summary>
+        public Transform Visuals => visuals;
         /// <summary>精英舉盾中（Phase 3 由 EliteEnemyAI 設定；Phase 2 恆為 false）。</summary>
         public bool ShieldRaised { get; set; }
         /// <summary>是否淋濕中（docs/02 §5.1）。</summary>
@@ -104,6 +124,7 @@ namespace EdenFall.Combat
         {
             _rb = GetComponent<Rigidbody2D>();
             _rb.freezeRotation = true;
+            _body = GetComponent<Collider2D>();
             _colliders = GetComponentsInChildren<Collider2D>();
             HudId = ++s_nextHudId;
             if (data != null) Hp = data.MaxHp;
@@ -190,8 +211,42 @@ namespace EdenFall.Combat
         /// <summary>水平移動（AI 呼叫；暈眩、硬直、擊退中無效）。淋濕中自動套用移速倍率。</summary>
         public void Move(float speed)
         {
-            if (!CanAct || IsKnockedBack) return;
+            if (!CanAct || IsKnockedBack || IsEvading) return;
             _rb.linearVelocity = new Vector2(speed * Wet.MoveSpeedMultiplier, _rb.linearVelocity.y);
+        }
+
+        /// <summary>要求（或取消）穿身；取消後仍與他人重疊時，會等分開才恢復碰撞，避免被物理彈飛。</summary>
+        public void SetPassThrough(bool wanted) => _passThroughWanted = wanted;
+
+        /// <summary>閃避：在 <paramref name="duration"/> 秒內往 <paramref name="direction"/> 移動 <paramref name="distance"/> 公尺，期間無敵並穿過玩家。</summary>
+        public void Evade(int direction, float distance, float duration)
+        {
+            if (!CanAct || duration <= 0f) return;
+            _evadeLeft = duration;
+            _evadeSpeed = (direction >= 0 ? 1f : -1f) * distance / duration;
+            _knockbackLeft = 0f;
+        }
+
+        private void UpdatePassThrough()
+        {
+            bool wanted = _passThroughWanted || IsEvading;
+            if (_body == null || wanted == _passingThrough) return;
+            if (!wanted && IsOverlappingOthers()) return;
+            _passingThrough = wanted;
+            if (_passingThrough) _body.excludeLayers |= passThroughLayers;
+            else _body.excludeLayers &= ~passThroughLayers;
+        }
+
+        private bool IsOverlappingOthers()
+        {
+            var filter = new ContactFilter2D { useTriggers = false, useLayerMask = true, layerMask = passThroughLayers };
+            Bounds b = _body.bounds;
+            int count = Physics2D.OverlapBox(b.center, b.size * 0.95f, 0f, filter, s_overlaps);
+            for (int i = 0; i < count; i++)
+            {
+                if (s_overlaps[i].attachedRigidbody != _rb) return true;
+            }
+            return false;
         }
 
         /// <summary>是否可行動（存活且非暈眩／硬直）。</summary>
@@ -214,7 +269,13 @@ namespace EdenFall.Combat
 
         private void FixedUpdate()
         {
-            if (_knockbackLeft > 0f)
+            UpdatePassThrough();
+            if (_evadeLeft > 0f)
+            {
+                _evadeLeft -= Time.fixedDeltaTime;
+                _rb.linearVelocity = new Vector2(_evadeLeft > 0f ? _evadeSpeed : 0f, _rb.linearVelocity.y);
+            }
+            else if (_knockbackLeft > 0f)
             {
                 _knockbackLeft -= Time.fixedDeltaTime;
                 _rb.linearVelocity = new Vector2(_knockbackSpeed, _rb.linearVelocity.y);
@@ -228,11 +289,13 @@ namespace EdenFall.Combat
         /// <inheritdoc />
         public bool ReceiveAttack(in AttackInfo info)
         {
-            if (!IsAlive || data == null) return false;
+            if (!IsAlive || data == null || IsEvading) return false;
 
             bool fromBehind = info.Source != null && CombatDamageCalculator.IsBehind(info.Source.Root.position.x, transform.position.x, Facing);
             int effectiveDef = CombatDamageCalculator.EffectiveDefense(data.Defense, ArmorBroken, IsWet);
             int damage = CombatDamageCalculator.PlayerAttackDamage(info.Attack, effectiveDef, info.Heavy);
+            bool guarded = FrontGuardScale < 1f && !info.Heavy && !fromBehind;
+            if (guarded) damage = Mathf.Max(1, Mathf.RoundToInt(damage * FrontGuardScale));
             float stun = 0f;
             HeavyHitResolution heavy = default;
             if (info.Heavy)
@@ -256,12 +319,12 @@ namespace EdenFall.Combat
             }
 
             if (stun > 0f) Stun(stun);
-            else if (!IsStunned && !HasSuperArmor) _hitstunLeft = hitstunDuration;
-            if (info.Source != null) ApplyKnockback(info.Source.Root.position.x <= transform.position.x ? 1 : -1, hitstunDuration);
+            bool flinches = !HasSuperArmor && (!ResistsFlinch || stun > 0f);
+            if (stun <= 0f && !IsStunned && flinches) _hitstunLeft = hitstunDuration;
+            if (info.Source != null && !ResistsFlinch) ApplyKnockback(info.Source.Root.position.x <= transform.position.x ? 1 : -1, hitstunDuration);
             PublishHudStatus();
-            bool fromReflectedProjectile = info.Source is EnemyProjectile2D;
-            HitReceived?.Invoke(fromBehind, heavy.BlockedByShield, fromReflectedProjectile);
-            if (!HasSuperArmor) Interrupted?.Invoke();
+            HitReceived?.Invoke(new EnemyHitReport(info.Heavy, fromBehind, info.Source is EnemyProjectile2D, guarded));
+            if (flinches) Interrupted?.Invoke();
             return true;
         }
 
@@ -269,6 +332,11 @@ namespace EdenFall.Combat
         public void OnParried(ICombatant parrier)
         {
             if (!IsAlive) return;
+            if (!ParryStaggers)
+            {
+                Parried?.Invoke(parrier);
+                return;
+            }
             _hitstunLeft = Mathf.Max(_hitstunLeft, parriedStunDuration);
             if (parrier != null) ApplyKnockback(parrier.Root.position.x <= transform.position.x ? 1 : -1, 0.2f);
             Parried?.Invoke(parrier);

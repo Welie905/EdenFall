@@ -128,14 +128,6 @@ namespace EdenFall.Combat
             Broken = true;
         }
 
-        /// <summary>強制收盾指定秒數（困難模式：玩家完美彈反盾擊時震開正面破甲窗口）。</summary>
-        public void ForceOpen(float openSeconds)
-        {
-            if (Broken || openSeconds <= 0f) return;
-            _attacking = false;
-            _raiseLeft = Math.Max(_raiseLeft, openSeconds);
-        }
-
         /// <summary>推進一幀；暈眩結束後同樣要等 <see cref="RaiseDelay"/> 才舉盾。</summary>
         public void Tick(float deltaTime, bool stunned)
         {

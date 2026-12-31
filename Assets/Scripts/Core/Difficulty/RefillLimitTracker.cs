@@ -48,6 +48,12 @@ namespace EdenFall.Core
         /// <summary>此補給點在困難模式下是否已耗盡。</summary>
         public bool IsDepleted(string refillId, GameDifficulty difficulty) => !CanUse(refillId, difficulty);
 
+        /// <summary>此補給點現在是否真的補得到東西；全滿時不該用掉困難模式唯一一次機會。</summary>
+        public static bool WouldRefill(bool restoreHp, bool hpFull, bool refillPotions, bool potionsFull, bool refillThrowables, bool throwablesFull)
+        {
+            return (restoreHp && !hpFull) || (refillPotions && !potionsFull) || (refillThrowables && !throwablesFull);
+        }
+
         /// <summary>
         /// 嘗試使用補給點：可用時（困難模式登記已使用並加入本命待定）回傳 true；已耗盡回傳 false。
         /// </summary>
