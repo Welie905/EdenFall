@@ -12,6 +12,7 @@ namespace EdenFall.Combat
         private static readonly Color FlashColor = new Color(1f, 1f, 1f, 0.95f);
         private static readonly Color StanceColor = new Color(0.25f, 0.7f, 1f, 0.6f);
         private static readonly Color BrokenColor = new Color(1f, 0.65f, 0.1f, 0.75f);
+        private static readonly Color WarnColor = new Color(1f, 0.05f, 0.05f, 0.9f);
         private static readonly Color EnragedColor = new Color(1f, 0.15f, 0.1f, 0.3f);
         private const float FlashDuration = 0.14f;
         private const float BarWidth = 1.2f;
@@ -32,6 +33,8 @@ namespace EdenFall.Combat
         private float _guardLeft;
         private bool _stance;
         private bool _enraged;
+        private bool _warning;
+        private float _baseHeight = 1f;
 
         /// <summary>建立疊色與架勢條；<paramref name="self"/> 需有 Visuals/Body。</summary>
         public void Build(EnemyCombatant self)
@@ -41,13 +44,14 @@ namespace EdenFall.Combat
             Transform body = _visuals != null ? _visuals.Find("Body") : null;
             _body = body != null ? body.GetComponent<SpriteRenderer>() : null;
             if (_body == null) return;
+            _baseHeight = _visuals.localScale.y; // 老鼠的 Visuals 本來就壓扁
 
             _overlay = Copy("DuelOverlay", body, _body.size, 3);
             _overlay.color = Color.clear;
 
             _bar = new GameObject("PostureBar");
             _bar.transform.SetParent(transform, false);
-            _bar.transform.localPosition = new Vector3(0f, body.localPosition.y + _body.size.y * 0.5f + 0.75f, 0f);
+            _bar.transform.localPosition = new Vector3(0f, (body.localPosition.y + _body.size.y * 0.5f) * _baseHeight + 0.75f, 0f);
             Copy("Back", _bar.transform, new Vector2(BarWidth + 0.06f, 0.16f), 6).color = new Color(0.08f, 0.08f, 0.1f, 0.85f);
             SpriteRenderer fill = Copy("Fill", _bar.transform, new Vector2(BarWidth, 0.1f), 7);
             fill.color = BrokenColor;
@@ -72,6 +76,9 @@ namespace EdenFall.Combat
 
         /// <summary>判定前一刻的白色閃光。</summary>
         public void Flash() => _flashLeft = FlashDuration;
+
+        /// <summary>沒有 TelegraphController 的敵人出紅光招：整個身體閃紅，直到這一下打完。</summary>
+        public void Warn(bool active) => _warning = active;
 
         /// <summary>出手：快速前傾。</summary>
         public void Strike() => Pose(-20f, 1.04f, 40f);
@@ -134,6 +141,7 @@ namespace EdenFall.Combat
             if (_brokenLeft > 0f && (_brokenLeft -= dt) <= 0f) Relax();
             _overlay.color = _flashLeft > 0f ? FlashColor
                 : _brokenLeft > 0f ? BrokenColor * new Color(1f, 1f, 1f, 0.6f + 0.4f * Mathf.Sin(Time.time * 18f))
+                : _warning ? WarnColor * new Color(1f, 1f, 1f, 0.65f + 0.35f * Mathf.Sin(Time.time * 45f))
                 : _stance || _guardLeft > 0f ? StanceColor
                 : _self.IsEvading ? new Color(0f, 0f, 0f, 0.55f)
                 : _enraged ? EnragedColor
@@ -145,7 +153,7 @@ namespace EdenFall.Combat
         {
             _visuals.localRotation = Quaternion.Euler(0f, 0f, _currentLean * _self.Facing);
             Vector3 scale = _visuals.localScale;
-            _visuals.localScale = new Vector3(scale.x, _currentHeight, scale.z);
+            _visuals.localScale = new Vector3(scale.x, _baseHeight * _currentHeight, scale.z);
         }
 
         private void OnDisable()

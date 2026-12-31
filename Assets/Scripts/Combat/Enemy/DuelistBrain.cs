@@ -84,9 +84,15 @@ namespace EdenFall.Combat
         protected virtual float ContactDistance => 0.95f;
         /// <summary>身體半寬（公尺，閃避判斷牆面與穿身用）。</summary>
         protected virtual float BodyHalfWidth => 0.5f;
+        /// <summary>現在挨普攻是否不中斷。組長與 Boss 只有破綻中會中斷；小怪較好打，見各自覆寫。</summary>
+        protected virtual bool ShrugsOffHits => !IsExposed;
+        /// <summary>隊友（或投射物）剛打中玩家時，自己至少再等多久才主動出手（秒）；避免一群人接力把玩家打到死。</summary>
+        protected virtual float GroupMercy => 0f;
         /// <summary>特殊狀態是否算破綻。</summary>
         protected virtual bool SpecialExposed => false;
 
+        /// <summary>取得出手的機會；回傳是否輪到自己（遠程小怪可改用掩護槽）。</summary>
+        protected virtual bool TakeTurn() => RequestAttackToken();
         /// <summary>每幀（含暈眩中）更新，早於行動。</summary>
         protected virtual void OnDuelFrame(float dt) { }
         /// <summary>對峙開始處理前；回傳 true 代表這一幀已有動作。</summary>
@@ -184,7 +190,7 @@ namespace EdenFall.Combat
             if (_evadeCooldownLeft > 0f) _evadeCooldownLeft -= dt;
             if (_recentHitsLeft > 0f && (_recentHitsLeft -= dt) <= 0f) RecentHits = 0;
             for (int i = 0; i < _moveCooldowns.Length; i++) _moveCooldowns[i] -= dt;
-            Self.ResistsFlinch = !IsExposed;
+            Self.ResistsFlinch = ShrugsOffHits;
             OnDuelFrame(dt);
             if (!Self.CanAct || Target == null) return;
 
@@ -312,8 +318,8 @@ namespace EdenFall.Combat
             return pick != NoMove && BeginMove(pick);
         }
 
-        // 不站樁：在逼近、對峙、拉開三種距離之間換節奏。
-        private void Footwork(float dt, float dx, float distance)
+        /// <summary>對峙走位。預設不站樁：在逼近、對峙、拉開三種距離之間換節奏。</summary>
+        protected virtual void Footwork(float dt, float dx, float distance)
         {
             _spacingLeft -= dt;
             if (_spacingLeft <= 0f)
@@ -349,12 +355,12 @@ namespace EdenFall.Combat
         /// <summary>出招；需要攻擊權。</summary>
         protected bool BeginMove(int id)
         {
-            if (!RequestAttackToken()) return false;
+            if (!TakeTurn()) return false;
             _queuedMove = NoMove;
             DuelMove move = Moves[id];
             Self.Move(0f);
             OnMoveBegan();
-            NotifyAttackStarted();
+            if (HasAttackToken) NotifyAttackStarted(); // 掩護射擊不佔主攻的計時
             _runner.Begin(move);
             _picker.Note(id);
             _moveCooldowns[id] = move.cooldown;
@@ -437,13 +443,19 @@ namespace EdenFall.Combat
         {
             Cue.Windup(strike.kind == DuelStrikeKind.Ground);
             _catchesDodge = Random.value < Tuning.dodgeCatchChance;
-            if (!strike.unblockable || Telegraph == null) return;
+            if (!strike.unblockable) return;
+            if (Telegraph == null)
+            {
+                Cue.Warn(true);
+                return;
+            }
             Telegraph.Begin((strike.startup - DuelMoveRunner.FlashLead) * StartupScale + DuelMoveRunner.FlashLead);
         }
 
         private void EndStrike()
         {
             CloseStrikes();
+            Cue.Warn(false);
             if (Telegraph != null) Telegraph.End();
             Self.SetPassThrough(false);
             Self.ParryStaggers = true;
@@ -484,7 +496,8 @@ namespace EdenFall.Combat
             return true;
         }
 
-        private bool IsWalled(int direction, float distance)
+        /// <summary>往這個方向走這麼遠會不會撞牆。</summary>
+        protected bool IsWalled(int direction, float distance)
         {
             Vector2 origin = (Vector2)transform.position + Vector2.up * 0.9f;
             return Physics2D.Raycast(origin, Vector2.right * direction, distance + BodyHalfWidth, GroundLayerMask);
@@ -517,7 +530,9 @@ namespace EdenFall.Combat
 
         private void HandleStrikeResolved(HitOutcome outcome, AttackInfo info)
         {
-            if (Dueling && outcome == HitOutcome.Hit && info.Source as UnityEngine.Object == Self && ++_landed >= 2) _runner.CutShort();
+            if (!Dueling || outcome != HitOutcome.Hit) return;
+            if (info.Source as UnityEngine.Object != Self) _pause = Mathf.Max(_pause, GroupMercy);
+            else if (++_landed >= 2) _runner.CutShort();
         }
 
         private void AddPosture(float amount)

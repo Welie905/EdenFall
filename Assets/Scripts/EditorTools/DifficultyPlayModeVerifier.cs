@@ -91,6 +91,8 @@ namespace EdenFall.EditorTools
         private static void StartVerification(string outputDir, bool duelOnly = false)
         {
             Directory.CreateDirectory(outputDir);
+            // 程式裡的招式預設值改了以後，已匯入的 Prefab 仍留著舊值；重新匯入才會量到新的數字（不改檔案內容）。
+            AssetDatabase.ImportAsset("Assets/Prefabs/Battle2D", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
             string prevScene = SceneManager.GetActiveScene().path;
             SessionState.SetString(PrevSceneKey, prevScene);
             SessionState.SetString(ReportDirKey, outputDir);
